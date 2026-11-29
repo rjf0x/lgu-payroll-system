@@ -1,0 +1,65 @@
+# Install at /etc/lgu-payroll/production.compose.yaml. Use approved inputs only.
+name: lgu-payroll-production-besu
+services:
+  validator:
+    image: hyperledger/besu:26.10.2
+    user: "${BESU_RUNTIME_USER:?Set the validator UID:GID}"
+    restart: unless-stopped
+    stop_grace_period: 45s
+    command:
+      - --data-path=/data
+      - --genesis-file=/network/genesis.json
+      - --sync-mode=FULL
+      - --sync-min-peers=2
+      - --data-storage-format=BONSAI
+      - --discovery-enabled=false
+      - --nat-method=NONE
+      - --p2p-host=${BESU_ADVERTISED_HOST:?Set the private advertised P2P host}
+      - --min-gas-price=${BESU_MIN_GAS_PRICE:?Set the approved minimum gas price}
+      - --rpc-http-enabled
+      - --rpc-http-host=0.0.0.0
+      - --rpc-http-api=ETH,NET,WEB3,QBFT
+      - --host-allowlist=localhost,127.0.0.1,validator
+      - --permissions-nodes-config-file-enabled
+      - --permissions-nodes-config-file=/network/permissions.toml
+    ports:
+      - "${BESU_P2P_BIND_IP:?Set the private bind address}:30303:30303/tcp"
+      - "127.0.0.1:28545:8545"
+    volumes:
+      - type: bind
+        source: "${BESU_NETWORK_DIR:?Set the approved network configuration directory}"
+        target: /network
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${BESU_DATA_DIR:?Set the persistent validator data directory}"
+        target: /data
+        bind:
+          create_host_path: false
+
+  signer:
+    profiles: [signer]
+    image: consensys/web3signer:26.10.2
+    user: "${SIGNER_RUNTIME_USER:?Set the signer UID:GID}"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on: [validator]
+    command:
+      - --key-config-path=/keys
+      - --http-listen-host=0.0.0.0
+      - --http-listen-port=9000
+      - --http-host-allowlist=localhost,127.0.0.1
+      - eth1
+      - --chain-id=${BESU_PRODUCTION_CHAIN_ID:?Set the approved chain ID}
+      - --downstream-http-host=validator
+      - --downstream-http-port=8545
+    ports:
+      - "127.0.0.1:29000:9000"
+    volumes:
+      - type: bind
+        source: "${SIGNER_CONFIG_DIR:?Set the approved signer configuration directory}"
+        target: /keys
+        read_only: true
+        bind:
+          create_host_path: false

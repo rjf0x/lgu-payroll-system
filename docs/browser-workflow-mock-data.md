@@ -10,7 +10,7 @@ Before sharing the demonstration, set `APP_DEBUG=false` in the separate fictiona
 
 If an administrator has not been created yet, run from the project directory:
 
-```powershell
+```bash
 php artisan app:create-admin
 ```
 

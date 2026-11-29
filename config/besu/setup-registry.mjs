@@ -1,24 +1,31 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { parseEnv } from 'node:util';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Contract, FetchRequest, Interface, JsonRpcProvider, Transaction, getAddress, getCreateAddress, keccak256, toQuantity } from 'ethers';
 import { RegistryStore } from '../../app/Services/Blockchain/RegistryStore.mjs';
 
+import { runtimeUser } from './permissions.mjs';
+import { bridgePort, root, rpcUrl, signerUrl, state } from './network.mjs';
+
 // Development-only bootstrap. Production deployments require a separately managed administrator.
-const root = fileURLToPath(new URL('../../', import.meta.url));
-const state = resolve(root, 'storage/app/private/besu');
+const containerUser = runtimeUser();
+const deploymentJournal = resolve(state, 'registry-deployment.sqlite');
+const metadataFile = resolve(state, 'registry-deployment.json');
+if (existsSync(metadataFile) && !existsSync(deploymentJournal)) {
+    throw new Error('Existing registry deployment metadata requires its original deployment journal.');
+}
 const artifacts = resolve(state, 'registry-contract');
-mkdirSync(artifacts, { recursive: true });
-execFileSync('docker', ['run', '--rm', '--mount', `type=bind,source=${root},target=/source,readonly`,
+mkdirSync(artifacts, { recursive: true, mode: 0o700 });
+const user = process.platform === 'win32' ? [] : ['--user', containerUser];
+execFileSync('docker', ['run', '--rm', '--network', 'none', ...user, '--mount', `type=bind,source=${resolve(root, 'app/Services/Blockchain')},target=/source,readonly`,
     '--mount', `type=bind,source=${artifacts},target=/output`, 'ethereum/solc:0.8.30', '--base-path', '/source',
     '--evm-version', 'london', '--optimize', '--bin', '--abi', '--overwrite', '-o', '/output',
-    '/source/app/Services/Blockchain/PayrollIntegrityRegistry.sol'], { stdio: 'inherit', windowsHide: true });
+    '/source/PayrollIntegrityRegistry.sol'], { stdio: 'inherit', windowsHide: true });
 const bytecode = `0x${readFileSync(resolve(artifacts, 'PayrollIntegrityRegistry.bin'), 'utf8').trim()}`;
 const abi = JSON.parse(readFileSync(resolve(artifacts, 'PayrollIntegrityRegistry.abi'), 'utf8'));
-const rpcUrl = 'http://127.0.0.1:28545';
-const signerUrl = 'http://127.0.0.1:29000';
 function provider(url) {
     const request = new FetchRequest(url);
     request.timeout = 10000;
@@ -37,7 +44,7 @@ try {
         throw new Error('Expected the repository local zero-fee chain 1337, four QBFT validators and one signer.');
     }
     const administrator = getAddress(accounts[0]);
-    store = new RegistryStore(resolve(state, 'registry-deployment.sqlite'), {
+    store = new RegistryStore(deploymentJournal, {
         chainId: '1337', genesisHash: genesis.hash, administrator, creationHash: keccak256(bytecode),
     });
 
@@ -108,10 +115,67 @@ try {
         contractAddress, codeHash: keccak256(await rpc.getCode(contractAddress)), signerAddress: administrator,
         deploymentBlock: deployment.receipt.blockNumber, gasPrice: '0', organizationId: 'lgu-pilot',
         validatorCount: validators.length, deploymentTransaction: deployment.operation.transaction_hash };
-    writeFileSync(resolve(state, 'registry-deployment.json'), JSON.stringify(metadata, null, 2)+'\n', { mode: 0o600 });
-    console.log(`Local registry ready: ${contractAddress}. Public metadata saved; application configuration was not changed.`);
+    savePrivate(metadataFile, JSON.stringify(metadata, null, 2) + '\n');
+    if (process.argv.includes('--configure-local')) {
+        configureLocalBridge(metadata);
+    }
+    console.log(`Local registry ready: ${contractAddress}.`);
+} catch (error) {
+    console.error(error.code ? `Local deployment failed (${error.code}). Preserve the journal and inspect the original network.` : error.message);
+    process.exitCode = 1;
 } finally {
     store?.close();
     rpc.destroy();
     signer.destroy();
+}
+
+function savePrivate(path, contents) {
+    if (existsSync(path) && readFileSync(path, 'utf8') === contents) {
+        chmodSync(path, 0o600);
+        return;
+    }
+    const staged = `${path}.${randomBytes(8).toString('hex')}.tmp`;
+    writeFileSync(staged, contents, { flag: 'wx', mode: 0o600 });
+    renameSync(staged, path);
+}
+
+function configureLocalBridge(metadata) {
+    const path = resolve(state, 'bridge.env');
+    if (!existsSync(path) && ['bridge.sqlite', 'bridge.sqlite-wal', 'bridge.sqlite-shm', 'laravel-registry.env']
+        .some(name => existsSync(resolve(state, name)))) {
+        throw new Error('Existing journal or configuration requires the original bridge.env.');
+    }
+
+    const previous = existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : undefined;
+    const token = previous?.BESU_BRIDGE_TOKEN ?? randomBytes(32).toString('hex');
+    if (!/^[a-zA-Z0-9_-]{32,}$/.test(token)) {
+        throw new Error('The existing bridge credential cannot be managed automatically.');
+    }
+
+    const identity = {
+        CHAIN_ID: metadata.chainId, GENESIS_HASH: metadata.genesisHash,
+        CONTRACT_ADDRESS: metadata.contractAddress.toLowerCase(), CODE_HASH: metadata.codeHash,
+        SIGNER_ADDRESS: metadata.signerAddress.toLowerCase(), DEPLOYMENT_BLOCK: String(metadata.deploymentBlock),
+    };
+    const bridge = { PORT: String(bridgePort), TOKEN: token, RPC_URL: metadata.rpcUrl, SIGNER_URL: metadata.signerUrl,
+        GAS_PRICE: metadata.gasPrice, ...identity };
+    if (previous) {
+        for (const [key, value] of Object.entries(bridge)) {
+            const old = previous[`BESU_BRIDGE_${key}`] ?? (key === 'PORT' ? '3100' : undefined);
+            if (old?.toLowerCase() !== value.toLowerCase() || (key === 'TOKEN' && old !== value)) {
+                throw new Error(`Existing bridge settings differ for ${key}. Preserve and review the original configuration.`);
+            }
+        }
+        chmodSync(path, 0o600);
+    } else {
+        savePrivate(path, environment('BESU_BRIDGE_', bridge));
+    }
+    savePrivate(resolve(state, 'laravel-registry.env'), environment('PAYROLL_REGISTRY_', {
+        ENABLED: 'true', ORGANIZATION_ID: metadata.organizationId,
+        BRIDGE_URL: `http://127.0.0.1:${bridgePort}`, BRIDGE_TOKEN: token, ...identity,
+    }));
+}
+
+function environment(prefix, values) {
+    return Object.entries(values).map(([key, value]) => `${prefix}${key}=${value}\n`).join('');
 }

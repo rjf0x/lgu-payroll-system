@@ -2,7 +2,7 @@
 
 **Stage:** 9 of the development plan
 **Status:** Versioned registry handles new blockchain proofs; legacy Besu is verification-only and simulation is explicitly local.
-**Related:** `payroll-approval-workflow.md`, `system-architecture-diagram.md`, `database-schema.md` §9
+**Related:** `payroll-approval-workflow.md`, `system-architecture-diagram.md`, `database-schema.md` `9
 
 ---
 
@@ -125,43 +125,22 @@ Route::middleware('can:blockchain.verify')->group(function () {
 
 ## 8. Local Besu setup
 
-This section describes the historical PayrollAnchor deployment for verifying old proofs. It does not enable new legacy writes. Use the versioned PayrollIntegrityRegistry setup and operating instructions later in this document for new registrations; do not redeploy old contracts or replace original target identities to make a historical verification pass.
+Run `composer setup` once and `composer dev` for daily use. Setup provisions Besu 26.10.2 with four QBFT validator identities and static node permissions, generates a Web3Signer 26.10.2 key, waits for advancing blocks, and deploys `PayrollIntegrityRegistry` on chain 1337. It retains the `lgu-pilot` registrar namespace for compatibility. Laravel and the bridge use the same pinned genesis, contract, code, signer and deployment block. The deployment journal records signed operations before submission so an interrupted deployment can reconcile the original transaction.
 
-The local stack uses **Hyperledger Besu 26.10.2**, four **QBFT** validators with a
-node allowlist, and **Web3Signer 26.10.2**. Its chain ID is **1337**. Docker Compose
-publishes Besu on loopback port **28545** and Web3Signer on loopback port **29000**.
-The contract `app/Services/Blockchain/PayrollAnchor.sol` accepts hashes only from
-its deployment account. No employee or payroll details are submitted.
+Default loopback ports are 28545 (Besu RPC), 29000 (Web3Signer) and 3100 (bridge). Keep `storage/app/private/besu/` private and persistent. It holds the genesis, validator identities and databases, signer configuration, deployment journal, bridge journal and private environment files. For isolated checkouts, assign a distinct `COMPOSE_PROJECT_NAME`, `LGU_BESU_SUBNET_PREFIX`, `LGU_BESU_RPC_PORT`, `LGU_BESU_SIGNER_PORT`, and `LGU_BRIDGE_PORT` before setup and use the same values with subsequent commands. Laravel and Vite use ports 8000 and 5173.
 
-With Docker Desktop running, from the project root:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File config/besu/setup.ps1
+```bash
+composer blockchain:setup
+composer blockchain:start
+composer blockchain:status
+composer blockchain:logs -- --follow
+composer blockchain:restart
+composer blockchain:stop
 ```
 
-The script generates local keys and genesis, starts the network, compiles the
-contract with Solidity 0.8.30 targeting London, and deploys it through Web3Signer.
-It saves transaction IDs for subsequent receipt checks and reuses existing state
-on reruns. Keys, chain data, compiled artifacts, and public connection settings
-are stored under ignored `storage/app/private/besu/`. Merge that directory's
-`.env.besu` entries into the application `.env`, then run:
+Setup leaves the Docker services running. Its temporary bridge exits after readiness validation. `composer dev` starts the bridge and stops its Compose stack on shutdown. `php artisan blockchain:readiness --json --no-interaction` checks the running bridge, network, registrar and outbox. Its optional `--startup` flag reports backlog and integrity findings while allowing supervised workers to start and recover pending work.
 
-```powershell
-php artisan config:clear --no-interaction
-```
-
-The local application was configured for this Besu network during integration.
-Fresh checkouts retain `BLOCKCHAIN_DRIVER=simulated` until setup and configuration.
-The `testnet` driver remains an unrelated unimplemented placeholder.
-
-Start or stop this checkout's stack without deleting chain history:
-
-```powershell
-docker compose -f config/besu/compose.yaml up -d
-docker compose -f config/besu/compose.yaml stop
-```
-
-To inspect a historical proof, open its anchor detail and select **Check confirmation and verify** or **Verify integrity**. Existing simulated anchors remain simulated. New blockchain submissions use versioned registration; the legacy submit control has been removed from the network workflow.
+Historical `PayrollAnchor` proofs still require their original network, contract, and saved configuration. The installer retains existing legacy settings and chain data. To verify an old proof, open its anchor detail and use **Check confirmation and verify** or **Verify integrity**. If a checkout points at a different configured registry or has incomplete chain state, the installer stops for review.
 
 ## 9. Verification and operational limits
 
@@ -189,15 +168,15 @@ References: [Besu private networks](https://docs.besu-eth.org/private-networks),
 
 Implementation status: Phase 3 implemented and tested. Ethers.js 6.17.0 was explicitly approved and installed. All 27 core, gateway, and runnable-service tests passed. Existing Laravel registration routes and legacy deployment settings are unchanged. This service targets the separate `PayrollIntegrityRegistry` contract from Phase 2; do not point it at `PayrollAnchor`.
 
-The bridge uses Node's built-in HTTP server and SQLite journal. The project environment was checked with Node 26.13.0. It requires a Node release supporting `node:sqlite` and global `fetch`; the complete service's intended runtime is Node 26.13.0 or later. No Express, SQLite npm package, test framework, or private-key dependency is introduced. Ethers.js is pinned to runtime version 6.17.0.
+The bridge uses Node's built-in HTTP server and SQLite journal. The local workflow requires Node.js 22.16 or later with `node:sqlite`, SQLite online backup support and global `fetch`. No Express, SQLite npm package, test framework, or private-key dependency is introduced. Ethers.js is pinned to runtime version 6.17.0.
 
 ### Configuration and startup
 
-Copy `config/besu/bridge.env.example` to an ignored private location such as `storage/app/private/besu/bridge.env`. Fill in a random service token of at least 32 bytes, the chain ID and genesis hash, registry contract address, deployment block, deployed runtime-code Keccak hash, and the dedicated Web3Signer account. The code hash is calculated over `eth_getCode` output at the deployed registry address; its immutable administrator makes it deployment-specific. Chain ID alone is not accepted as network identity.
+Use `config/besu/bridge.env.example` as the template for a separately managed bridge. Fill in a random service token of at least 32 bytes, the chain ID and genesis hash, registry contract address, deployment block, deployed runtime-code Keccak hash, and the dedicated Web3Signer account. The code hash is calculated over `eth_getCode` output at the deployed registry address; its immutable administrator makes it deployment-specific. Chain ID alone is not accepted as network identity.
 
-After populating the private configuration, start explicitly:
+For manual local operation, start the bridge using the private configuration. The daily development command already supervises this process.
 
-```powershell
+```bash
 node --env-file=storage/app/private/besu/bridge.env config/besu/bridge.mjs
 ```
 
@@ -228,13 +207,13 @@ Registration reads cross-check storage, the unique registration event, canonical
 
 Dependency-free core tests:
 
-```powershell
+```bash
 node --test tests/Unit/RegistryBridge.test.mjs
 ```
 
 Run the complete Phase 3 suite:
 
-```powershell
+```bash
 npm run test:besu-bridge
 ```
 
@@ -262,14 +241,14 @@ The bridge's authenticated `/health` now returns the configured `network` identi
 
 Run an asynchronous worker for the `blockchain` queue and the Laravel scheduler. For the default database queue:
 
-```powershell
+```bash
 php artisan queue:work database --queue=blockchain --timeout=60 --tries=3 --no-interaction
 php artisan schedule:work --no-interaction
 ```
 
-For production, supervise the worker and use the normal scheduler cron or hosting integration. Queue reservation/visibility timeout must exceed the 60-second job timeout; the default database queue reserves for 90 seconds. The dispatcher runs every minute and dispatches at most 100 due rows by default. A manual bounded pass is available:
+The Ubuntu production units supervise the worker and run the scheduler every minute. Queue reservation/visibility timeout must exceed the 60-second job timeout; the default database queue reserves for 90 seconds. The dispatcher runs every minute and dispatches at most 100 due rows by default. A manual bounded pass is available:
 
-```powershell
+```bash
 php artisan blockchain:dispatch-registrations --limit=100 --no-interaction
 ```
 
@@ -344,9 +323,9 @@ Thirty new verification cases cover fresh matches, payroll/local-hash tampering,
 
 The local pilot uses synthetic payrolls, four repository-owned Besu 26.10.2 QBFT containers, Web3Signer 26.10.2, and isolated MySQL 8.4 on loopback port 33316. It does not change the application's `.env`. Four containers on one host do not provide production fault separation.
 
-Run `npm run besu:pilot` with Docker, Node 26, PHP 8.5, and the installed project dependencies available. It starts the local stack, deploys or reuses the registry through `npm run besu:registry:setup`, grants the pilot namespace, and runs real integration tests. Bootstrap accepts only the configured local chain 1337 with zero fees and four validators. Its deployment journal retains signed operations before broadcasting, so reruns reuse deployment identity.
+Run `npm run besu:pilot` in an isolated QA checkout with Docker, Node 22.16+, PHP 8.5, and the installed project dependencies available. It starts the local stack, deploys or reuses the registry through `npm run besu:registry:setup`, grants the pilot namespace, and runs real integration tests. Bootstrap accepts only the configured local chain 1337 with zero fees and four validators. Its deployment journal retains signed operations before broadcasting, so reruns reuse deployment identity.
 
-The runner deliberately resets only the guarded source database `lgu_payroll_qa_registry_pilot`. MySQL uses a Docker named volume. Generated credentials, profiles, journals, SQL backups, and reports remain under ignored `storage/app/private/besu/`; protect these files as secrets. Do not copy their contents into logs or commits. Existing application database credentials are not repaired or replaced by the pilot.
+The runner deliberately resets only the guarded source database `lgu_payroll_qa_registry_pilot`. MySQL uses a Docker named volume scoped to the checkout for new pilots. The saved project name preserves access to the original volume on reruns. Generated credentials, profiles, journals, SQL backups, and reports remain under ignored `storage/app/private/besu/`; protect these files as secrets. Do not copy their contents into logs or commits. Existing application database credentials are not repaired or replaced by the pilot.
 
 ### Pilot evidence
 
@@ -387,9 +366,17 @@ Back up validator configuration/keys and chain data and the managed signer confi
 
 To stop only this repository's local pilot services while preserving histories and volumes:
 
-```powershell
-docker compose -f config/besu/compose.yaml stop
-docker compose -f config/besu/pilot.compose.yaml stop
+```bash
+composer blockchain:stop
+docker compose -p "$(cat storage/app/private/besu/pilot-project)" -f config/besu/pilot.compose.yaml stop
 ```
 
 Do not use volume deletion as a shutdown procedure.
+
+### Ubuntu production services
+
+Use the [production service installation](../README.md#ubuntu-server-2404-lts-services) for Nginx, PHP-FPM, MySQL, the bridge, queue workers and scheduler. Provision the production network through designated operators across independent validator failure domains. Use a reviewed genesis, validator identities, static nodes and permissions, a managed Web3Signer account, and a separately controlled registry administrator. Deploy the versioned contract with that administrator and grant only the approved organization namespace to its registrar. Preserve deployment evidence and the original chain identity.
+
+The optional [production Compose template](../config/deployment/production.compose.yaml) runs one validator and Web3Signer using approved infrastructure. Install it at `/etc/lgu-payroll/production.compose.yaml` with a private `/etc/lgu-payroll/blockchain.env` containing the required interpolation values. The validator data directory needs the original `key` and `static-nodes.json`. Mount the approved network directory containing `genesis.json` and `permissions.toml`, with each container UID granted access to its runtime inputs. Publish P2P on the approved private interface and restrict peers at the host firewall and in Besu. RPC and signing ports bind to loopback. If the network is remote, configure the managed private endpoints and leave the Compose unit disabled.
+
+Install `/etc/lgu-payroll/bridge.env` from the [bridge template](../config/besu/bridge.env.example), owned by root with mode `0600` for systemd to read. Set `BESU_BRIDGE_JOURNAL_FILE` to an absolute persistent path such as `/var/lib/lgu-payroll-bridge/bridge.sqlite` in a mode-`0700` directory owned by `payroll-bridge`. Match Laravel's bridge credential and identity pins to the approved deployment and configure incident owners. Keep the development generator, local signing key, and QA pilot off production hosts.

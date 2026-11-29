@@ -1,0 +1,19 @@
+[Unit]
+Description=LGU Payroll registry bridge
+Wants=network-online.target
+After=network-online.target payroll-besu.service
+PartOf=payroll.target
+
+[Service]
+User=payroll-bridge
+Group=payroll-bridge
+WorkingDirectory=/var/www/lgu-payroll/current
+EnvironmentFile=/etc/lgu-payroll/bridge.env
+ExecStart=/usr/bin/node config/besu/bridge.mjs
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full

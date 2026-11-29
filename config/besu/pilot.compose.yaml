@@ -15,7 +15,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: [CMD, mysqladmin, ping, -h, localhost, --silent]
+      test: [CMD, mysqladmin, ping, --protocol=TCP, -h, 127.0.0.1, --silent]
       interval: 5s
       timeout: 3s
       retries: 30

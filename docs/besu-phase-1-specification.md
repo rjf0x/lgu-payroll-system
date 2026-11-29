@@ -138,12 +138,11 @@ Transaction/block hashes and block numbers remain receipt metadata. `registeredA
 
 Run with Docker and a local Besu RPC node supporting contract-creation `eth_call`:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File config/besu/test-registry.ps1
-# For the repository setup.ps1 network instead of the default local RPC:
-powershell -NoProfile -ExecutionPolicy Bypass -File config/besu/test-registry.ps1 -RpcUrl http://127.0.0.1:28545
+```bash
+composer blockchain:start
+npm run test:registry-contract
 ```
 
-The runner compiles the registry and `tests/PayrollIntegrityRegistryTest.sol` using the existing pinned compiler container. Seven isolated constructor scenarios execute registry calls in the EVM and revert on failed assertions. Each call uses simulated state only: no signing keys, transactions, application configuration changes, or persisted chain writes. ABI and bytecode are generated under ignored `storage/app/private/besu/registry-tests/`.
+The runner compiles the registry and `tests/PayrollIntegrityRegistryTest.sol` using the existing pinned compiler container. Seven isolated constructor scenarios execute registry calls in the EVM and revert on failed assertions. Each call uses simulated state only: no signing keys, transactions, application configuration changes, or persisted chain writes. The compiler output is kept in memory.
 
 Covered behavior: stored evidence and absent reads; unauthorized writes/grants and organization isolation; idempotency and hash conflicts; reference/revision separation and ABI encoding; signer rotation and historical signer preservation; invalid revision/hash/schema/registrar and maximum revision; organization/UUID boundaries. Event receipt decoding and actual persisted transaction confirmation remain integration tests for the Node bridge phase.

@@ -116,21 +116,21 @@ Completed November 7, 2026 for the mock-defense scope.
 
 The normal command uses disposable in-memory SQLite:
 
-```powershell
+```bash
 php artisan test --compact
 ```
 
-For MySQL, provision an empty, disposable database named `lgu_payroll_qa_stage12` and use the existing local connection credentials. In a separate PowerShell session, with configuration caching disabled and no `DB_URL` overriding the connection:
+For MySQL, provision an empty, disposable database named `lgu_payroll_qa_stage12` and use the existing local connection credentials. In a separate shell session, with configuration caching disabled and no `DB_URL` overriding the connection:
 
-```powershell
-$env:DB_CONNECTION = 'mysql'
-$env:DB_DATABASE = 'lgu_payroll_qa_stage12'
+```bash
+export DB_CONNECTION=mysql
+export DB_DATABASE=lgu_payroll_qa_stage12
 php artisan test --compact
 ```
 
 The suite migrates this QA database, and the concurrency class runs `migrate:fresh` inside it. Its contents are disposable. To run only the MySQL contention checks in that same session:
 
-```powershell
+```bash
 php artisan test --compact --group=mysql
 ```
 
@@ -138,7 +138,7 @@ php artisan test --compact --group=mysql
 
 Use a separate local demo/QA environment, not live payroll data. After fresh migrations and the default `DatabaseSeeder`, run the opt-in fixture seeder. Keep the app's blockchain driver set to `simulated`:
 
-```powershell
+```bash
 php artisan db:seed --class=DemoPayrollWorkflowSeeder --no-interaction
 ```
 

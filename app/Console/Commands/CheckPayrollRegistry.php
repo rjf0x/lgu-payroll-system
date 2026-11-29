@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-#[Signature('blockchain:readiness {--json : Emit a machine-readable report} {--production : Require named operational owners}')]
+#[Signature('blockchain:readiness {--json : Emit a machine-readable report} {--production : Require named operational owners} {--startup : Report backlog without blocking service startup}')]
 #[Description('Read-only registry readiness and backlog checks; does not dispatch or sign transactions')]
 class CheckPayrollRegistry extends Command
 {
@@ -72,7 +72,13 @@ class CheckPayrollRegistry extends Command
                 $checks[$owner] = filled(config('blockchain.registry.operations.'.$owner));
             }
         }
-        $ready = ! in_array(false, $checks, true);
+        $blockingChecks = $checks;
+        if ($this->option('startup')) {
+            foreach (['backlog_age', 'no_overdue_leases', 'no_failed_requests', 'no_unresolved_findings', 'no_failed_blockchain_jobs'] as $name) {
+                unset($blockingChecks[$name]);
+            }
+        }
+        $ready = ! in_array(false, $blockingChecks, true);
         if ($this->option('json')) {
             $this->line(json_encode(['ready' => $ready, 'checks' => $checks, 'metrics' => $metrics], JSON_THROW_ON_ERROR));
         } else {
