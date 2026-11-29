@@ -1,0 +1,20 @@
+[Unit]
+Description=LGU Payroll Besu and Web3Signer Compose stack
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+PartOf=payroll.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/etc/lgu-payroll
+ExecStart=/usr/bin/docker compose --env-file blockchain.env -f production.compose.yaml --profile signer up -d --wait
+ExecStop=/usr/bin/docker compose --env-file blockchain.env -f production.compose.yaml --profile signer stop
+TimeoutStartSec=300
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=payroll.target

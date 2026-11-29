@@ -1,0 +1,7 @@
+[Unit]
+Description=LGU Payroll services
+Wants=nginx.service php8.5-fpm.service mysql.service payroll-bridge.service payroll-reports.service payroll-blockchain-worker.service payroll-scheduler.timer
+After=nginx.service php8.5-fpm.service mysql.service
+
+[Install]
+WantedBy=multi-user.target

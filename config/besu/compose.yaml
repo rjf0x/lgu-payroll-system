@@ -2,9 +2,15 @@ name: lgu-payroll-system-dev-besu
 
 x-validator: &validator
   image: hyperledger/besu:26.10.2
+  user: "${LGU_CONTAINER_USER:?Start the local stack through Composer}"
   restart: unless-stopped
   environment:
     JAVA_OPTS: -Xmx512m
+  entrypoint:
+    - /bin/sh
+    - -ec
+    - 'test "$$(id -u)" -ne 0 || { echo "Besu requires a non-root runtime user" >&2; exit 1; }; umask 077; exec /opt/besu/bin/besu "$$@"'
+    - besu
   command:
     - --data-path=/data
     - --genesis-file=/network/genesis.json
@@ -24,38 +30,71 @@ services:
   validator1:
     <<: *validator
     ports:
-      - 127.0.0.1:28545:8545
+      - 127.0.0.1:${LGU_BESU_RPC_PORT:-28545}:8545
     volumes:
-      - ../../storage/app/private/besu/network:/network:ro
-      - ../../storage/app/private/besu/validator1:/data
+      - &genesis
+        type: bind
+        source: ../../storage/app/private/besu/network/genesis.json
+        target: /network/genesis.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - &permissions
+        type: bind
+        source: ../../storage/app/private/besu/network/permissions.toml
+        target: /network/permissions.toml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../storage/app/private/besu/validator1
+        target: /data
+        bind:
+          create_host_path: false
     networks:
       besu:
-        ipv4_address: 172.29.74.11
+        ipv4_address: ${LGU_BESU_SUBNET_PREFIX:-172.29.74}.11
   validator2:
     <<: *validator
     volumes:
-      - ../../storage/app/private/besu/network:/network:ro
-      - ../../storage/app/private/besu/validator2:/data
+      - *genesis
+      - *permissions
+      - type: bind
+        source: ../../storage/app/private/besu/validator2
+        target: /data
+        bind:
+          create_host_path: false
     networks:
       besu:
-        ipv4_address: 172.29.74.12
+        ipv4_address: ${LGU_BESU_SUBNET_PREFIX:-172.29.74}.12
   validator3:
     <<: *validator
     volumes:
-      - ../../storage/app/private/besu/network:/network:ro
-      - ../../storage/app/private/besu/validator3:/data
+      - *genesis
+      - *permissions
+      - type: bind
+        source: ../../storage/app/private/besu/validator3
+        target: /data
+        bind:
+          create_host_path: false
     networks:
       besu:
-        ipv4_address: 172.29.74.13
+        ipv4_address: ${LGU_BESU_SUBNET_PREFIX:-172.29.74}.13
   validator4:
     <<: *validator
     volumes:
-      - ../../storage/app/private/besu/network:/network:ro
-      - ../../storage/app/private/besu/validator4:/data
+      - *genesis
+      - *permissions
+      - type: bind
+        source: ../../storage/app/private/besu/validator4
+        target: /data
+        bind:
+          create_host_path: false
     networks:
       besu:
-        ipv4_address: 172.29.74.14
+        ipv4_address: ${LGU_BESU_SUBNET_PREFIX:-172.29.74}.14
   signer:
+    user: "${LGU_CONTAINER_USER:?Start the local stack through Composer}"
     image: consensys/web3signer:26.10.2
     restart: unless-stopped
     environment:
@@ -70,9 +109,14 @@ services:
       - --downstream-http-host=validator1
       - --downstream-http-port=8545
     ports:
-      - 127.0.0.1:29000:9000
+      - 127.0.0.1:${LGU_BESU_SIGNER_PORT:-29000}:9000
     volumes:
-      - ../../storage/app/private/besu/signer:/keys:ro
+      - type: bind
+        source: ../../storage/app/private/besu/signer
+        target: /keys
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       - validator1
     networks:
@@ -82,4 +126,4 @@ networks:
   besu:
     ipam:
       config:
-        - subnet: 172.29.74.0/24
+        - subnet: ${LGU_BESU_SUBNET_PREFIX:-172.29.74}.0/24

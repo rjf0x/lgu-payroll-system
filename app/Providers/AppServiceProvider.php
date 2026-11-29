@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\RunDevelopmentServices;
 use App\Listeners\AuthenticationEventSubscriber;
 use App\Models\Permission;
 use App\Models\SystemSetting;
@@ -11,6 +12,7 @@ use App\Services\Blockchain\BlockchainDriver;
 use App\Services\Blockchain\SimulatedBlockchainDriver;
 use App\Services\Blockchain\TestnetBlockchainDriver;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\DevCommand;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(DevCommand::class, RunDevelopmentServices::class);
+
         $this->app->bind(BlockchainDriver::class, function (): BlockchainDriver {
             return match (config('blockchain.driver')) {
                 'besu' => new BesuBlockchainDriver,

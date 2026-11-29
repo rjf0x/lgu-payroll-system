@@ -1,0 +1,15 @@
+[Unit]
+Description=Run the LGU Payroll scheduler
+After=mysql.service
+PartOf=payroll.target
+
+[Service]
+Type=oneshot
+User=payroll
+Group=payroll
+WorkingDirectory=/var/www/lgu-payroll/current
+ExecStart=/usr/bin/php8.5 artisan schedule:run --no-interaction
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full

@@ -48,10 +48,10 @@ Payroll Verification compares a fresh hash of saved payroll data with the blockc
 
 | Software / tool | Verified version / status | Purpose |
 |---|---|---|
-| Windows and PowerShell | Current local development environment | Run project commands and repository-provided PowerShell setup scripts. |
+| Ubuntu | Local development and Ubuntu Server 24.04 LTS production target | Run the Composer setup and development commands. Systemd supervises production services. |
 | Composer | 2.10.3 locally | Installs and manages PHP dependencies using `composer.json` and `composer.lock`. |
 | npm | 11.20.0 locally | Installs JavaScript dependencies and runs build, bridge, and test commands. |
-| Docker Engine / CLI | 29.9.2 locally | Runs the Besu validators, signing service, and Solidity compiler containers. Docker Desktop provides the local Windows container environment. |
+| Docker Engine / CLI | 29.9.2 locally | Runs the Besu validators, signing service, and Solidity compiler containers. The Docker Compose plugin manages the local services. |
 | Docker Compose | 5.6.1 locally | Starts and coordinates the project's multi-container blockchain stack. |
 | Git | Used by this repository | Tracks source changes and commits. |
 | Laravel Artisan | Included with Laravel | Runs migrations, the development web server, queue workers, scheduling, and blockchain readiness commands. |

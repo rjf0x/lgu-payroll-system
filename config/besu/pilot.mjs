@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
@@ -12,6 +12,18 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const state = resolve(root, 'storage/app/private/besu');
 mkdirSync(state, { recursive: true, mode: 0o700 });
 const secretFile = resolve(state, 'pilot-mysql.env');
+const projectFile = resolve(state, 'pilot-project');
+if (!existsSync(projectFile)) {
+    const project = existsSync(secretFile) ? 'lgu-payroll-registry-pilot'
+        : `lgu-payroll-registry-pilot-${createHash('sha256').update(root).digest('hex').slice(0, 12)}`;
+    writeFileSync(projectFile, `${project}\n`, { flag: 'wx', mode: 0o600 });
+}
+const mysqlProject = readFileSync(projectFile, 'utf8').trim();
+if (!/^lgu-payroll-registry-pilot(?:-[a-f0-9]{12})?$/.test(mysqlProject)) {
+    throw new Error('Invalid saved MySQL QA project name.');
+}
+const mysqlCompose = ['compose', '-p', mysqlProject, '-f', 'config/besu/pilot.compose.yaml'];
+
 if (!existsSync(secretFile)) {
     writeFileSync(secretFile, `MYSQL_ROOT_PASSWORD=${randomBytes(32).toString('base64url')}\nMYSQL_PASSWORD=${randomBytes(32).toString('base64url')}\n`, { flag: 'wx', mode: 0o600 });
 }
@@ -25,7 +37,7 @@ const mysql = parseEnvironment(readFileSync(secretFile, 'utf8'));
 if (!mysql.MYSQL_ROOT_PASSWORD || !mysql.MYSQL_PASSWORD) {
     throw new Error('The private QA credential file is incomplete. Preserve existing database state and repair its credentials before continuing.');
 }
-function run(command, args, env = {}) {
+function run(command, args, env = {}, timeout = 300000) {
     return new Promise((resolveRun, reject) => {
         const child = spawn(command, args, { cwd: root, env: { ...process.env, ...env }, stdio: 'inherit', windowsHide: true });
         const timer = setTimeout(() => {
@@ -34,8 +46,8 @@ function run(command, args, env = {}) {
             } else {
                 child.kill('SIGTERM');
             }
-            reject(new Error(`${command} exceeded the five-minute pilot step limit.`));
-        }, 300000);
+            reject(new Error(`${command} exceeded the ${timeout / 1000}-second pilot step limit.`));
+        }, timeout);
         child.once('error', error => {
             clearTimeout(timer);
             reject(error);
@@ -47,8 +59,8 @@ function run(command, args, env = {}) {
     });
 }
 console.log('Preparing the local Besu network and isolated QA MySQL container.');
-await run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'config/besu/setup.ps1']);
-await run('docker', ['compose', '-f', 'config/besu/pilot.compose.yaml', 'up', '-d', '--wait', '--wait-timeout', '90']);
+await run(process.execPath, ['config/besu/network.mjs', 'provision']);
+await run('docker', [...mysqlCompose, 'up', '-d', '--wait', '--wait-timeout', '90']);
 await run(process.execPath, ['config/besu/setup-registry.mjs']);
 await run(process.execPath, ['--test', 'tests/Unit/RegistryLiveRecovery.test.mjs'], { BESU_REGISTRY_PILOT: 'true' });
 const metadata = JSON.parse(readFileSync(resolve(state, 'registry-deployment.json'), 'utf8'));
@@ -107,8 +119,8 @@ try {
     console.log('Running Laravel computation, approvals, queue submission, and MATCH/MISMATCH checks on QA MySQL.');
     await run('php', ['artisan', 'test', '--compact', 'tests/Feature/PayrollRegistryPilotTest.php'], laravelEnvironment);
     const backupPath = resolve(runDirectory, 'mysql-backup.sql');
-    const mysqlContainer = 'lgu-payroll-registry-pilot-mysql-1';
-    const dump = spawn('docker', ['exec', mysqlContainer, 'sh', '-c',
+    const mysqlExec = [...mysqlCompose, 'exec', '-T', 'mysql'];
+    const dump = spawn('docker', [...mysqlExec, 'sh', '-c',
         'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -u "$MYSQL_USER" --single-transaction --skip-lock-tables --no-tablespaces --set-gtid-purged=OFF "$MYSQL_DATABASE"'],
     { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let dumpErrors = '';
@@ -122,9 +134,9 @@ try {
     if (!/^lgu_payroll_qa_registry_restore_[0-9]+$/.test(restoreDatabase)) {
         throw new Error('Invalid isolated restore target.');
     }
-    await run('docker', ['exec', mysqlContainer, 'sh', '-c',
+    await run('docker', [...mysqlExec, 'sh', '-c',
         `MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root -e "CREATE DATABASE ${restoreDatabase}; GRANT ALL ON ${restoreDatabase}.* TO 'payroll_pilot'@'%';"`]);
-    const restore = spawn('docker', ['exec', '-i', mysqlContainer, 'sh', '-c',
+    const restore = spawn('docker', [...mysqlExec, 'sh', '-c',
         `MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root ${restoreDatabase}`], { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true });
     const restoreExit = once(restore, 'exit');
     await pipeline(createReadStream(backupPath), restore.stdin);
@@ -137,7 +149,7 @@ try {
     await run('php', ['artisan', 'test', '--compact', 'tests/Feature/PayrollRegistryRestoreTest.php'], restoredEnvironment);
     await run('php', ['artisan', 'blockchain:readiness', '--json', '--no-interaction'], restoredEnvironment);
     console.log('Running the existing MySQL concurrency tests on the dedicated source QA database.');
-    await run('php', ['artisan', 'test', '--compact', 'tests/Feature/PayrollConcurrencyTest.php'], { ...laravelEnvironment, PAYROLL_REGISTRY_ENABLED: 'false' });
+    await run('php', ['artisan', 'test', '--compact', 'tests/Feature/PayrollConcurrencyTest.php'], { ...laravelEnvironment, PAYROLL_REGISTRY_ENABLED: 'false' }, 20 * 60 * 1000);
     writeFileSync(resolve(state, 'pilot-latest.json'), JSON.stringify({ completed_at: new Date().toISOString(), run_directory: runDirectory,
         source_database: laravelEnvironment.DB_DATABASE, restore_database: restoreDatabase, contract_address: metadata.contractAddress,
         checks: ['live-journal-recovery', 'laravel-queue-match-mismatch', 'mysql-backup-restore-match', 'readiness', 'mysql-concurrency'],

@@ -60,6 +60,18 @@ class PayrollRegistryReadinessTest extends TestCase
         $this->assertDatabaseCount('jobs', 0);
     }
 
+    public function test_startup_reports_a_stale_backlog_and_allows_workers_to_start(): void
+    {
+        $registration = $this->registration();
+        $registration->forceFill(['created_at' => now()->subMinutes(20)])->save();
+        $this->fakeBridge();
+
+        $this->assertSame(0, Artisan::call('blockchain:readiness', ['--json' => true, '--startup' => true]));
+        $report = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertFalse($report['checks']['backlog_age']);
+
+    }
+
     public function test_only_the_latest_integrity_finding_blocks_readiness(): void
     {
         $this->fakeBridge();
@@ -88,6 +100,7 @@ class PayrollRegistryReadinessTest extends TestCase
 
         $this->assertFalse($report['checks']['registrar_permission']);
         $this->assertFalse($report['checks']['no_failed_requests']);
+        $this->assertSame(1, Artisan::call('blockchain:readiness', ['--startup' => true]));
     }
 
     public function test_production_readiness_requires_named_owners_and_never_exposes_credentials(): void

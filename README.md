@@ -6,60 +6,53 @@ The current release is prepared for local review and mock defense. Production ho
 
 ## Local setup
 
-Requirements: PHP 8.5 with PDO MySQL/SQLite, intl, gd, mbstring and OpenSSL; Composer; Node.js/npm compatible with the locked Vite version; a configured local database; and Docker Desktop for the local Besu network.
+Install PHP 8.5 with Composer 2 and the PDO SQLite, intl, gd, mbstring, OpenSSL, XML, curl and zip extensions. Install Node.js 22.16 or later with npm 9 or later, and Docker Engine with the Compose 2.20+ plugin. The Docker CLI must have access to the local daemon. The first run downloads dependencies and container images. On Ubuntu, the distribution's default PHP may be older than 8.5. [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 
-For a fresh local development environment, configure MySQL in `.env` first if you are not using the default SQLite connection, then run the single setup command:
-
-```powershell
+```bash
 composer setup
+composer dev
 ```
 
-`composer setup` installs PHP and frontend dependencies, creates `.env` when needed, preserves an existing application key, creates the SQLite file when configured, runs migrations and local seeders, builds the frontend assets, starts the four-validator Besu network, deploys the local anchor contract, merges the generated Besu settings into `.env`, and clears Laravel's configuration cache. It is for local development only and refuses production environments.
+`composer setup` creates `.env` and the default SQLite database, generates the application key, runs migrations, seeds an empty local application, and builds the frontend. It provisions four QBFT validators and Web3Signer, deploys and authorizes the versioned payroll registry, and validates it through the authenticated bridge. To use local MySQL, create the database and configure its connection in a local `.env` before setup. Set `LGU_SETUP_SEED_DEMO=0` in `.env` or in the command environment to skip fictional data and create your own administrator.
 
-The legacy anchor contract supports historical verification; new legacy network submissions are disabled. For new blockchain proofs, configure the versioned payroll registry and its bridge, worker and scheduler using the [blockchain guide](docs/blockchain-anchoring.md). A simulation-only demonstration uses `BLOCKCHAIN_DRIVER=simulated` with registry disabled and provides local comparison rather than independent blockchain evidence.
+`composer dev` starts Besu, Web3Signer and the registry bridge before Laravel, Vite, the blockchain and reports/default workers, and the scheduler. It streams labeled logs to the terminal. Open `http://127.0.0.1:8000`. Press Ctrl+C to stop the session and its local stack. An unexpected service exit stops the session so you can see the error and restart cleanly.
 
-For the optional demo payroll workflow after setup:
+| Command | Purpose |
+| --- | --- |
+| `composer blockchain:setup` | Provision or reuse the local network and registry after dependencies and migrations are in place |
+| `composer blockchain:start` | Start validators and Web3Signer and wait for block production |
+| `composer blockchain:stop` | Stop the Compose services and retain chain state |
+| `composer blockchain:restart` | Restart the Compose services and validate block production |
+| `composer blockchain:status` | List this checkout's Compose containers and state |
+| `composer blockchain:logs -- --follow signer` | View or follow Compose logs, optionally for named services |
 
-```powershell
-php artisan db:seed --class=DemoPayrollWorkflowSeeder --no-interaction
+The network management commands control Docker services. The bridge is supervised by `composer dev` and briefly started for setup validation. Stop the dev session before invoking mutating blockchain commands. See the [blockchain guide](docs/blockchain-anchoring.md) for local ports, persistent state, and verification.
+
+For the optional fictional payroll walkthrough, run `php artisan db:seed --class=DemoPayrollWorkflowSeeder --no-interaction`. The demo accounts are `admin`, `officer`, `approver`, and `viewer`, with development-only password `password`. Demo credentials and illustrative data belong in local environments only.
+
+### Ubuntu blockchain permissions
+
+Run Composer as the regular Ubuntu account that owns the checkout. Use a local Linux filesystem that supports Unix ownership and permissions, and confirm that `docker info` and `docker compose version` succeed from the same shell. Docker Engine should use the normal host UID/GID mapping for these bind mounts. On Windows, share the checkout with Docker Desktop and run the same Composer commands.
+
+The installer runs Besu and Web3Signer with a non-root identity and checks their bind mounts before startup. On Linux it restores owner-only modes on generated Besu paths owned by the current account. Expect `0700` on directories and `0600` on files. Each validator receives its own data directory and read-only mounts for genesis and node permissions.
+
+If a previous elevated run left files owned by root or Besu's internal account, stop the stack, inspect the reported path and restore ownership of this checkout's **local development Besu state** before retrying:
+
+```bash
+composer blockchain:stop
+namei -l storage/app/private/besu
+sudo chown -hR -- "$(id -u):$(id -g)" storage/app/private/besu
+composer setup
+composer blockchain:status
 ```
 
-Demo accounts are `admin`, `officer`, `approver`, and `viewer`, with development-only password `password`. Default seeding is blocked in production. The demo scenarios are opt-in, reuse fictional employees, and must never be used as adopted statutory or salary data.
-
-For real local blockchain anchoring, follow [Besu setup](docs/blockchain-anchoring.md). The setup generates ignored local keys and deploys the contract; existing simulated anchors remain simulated.
-
-### Start the blockchain worker
-
-When the versioned payroll registry is enabled and configured (`PAYROLL_REGISTRY_ENABLED=true`), start the long-running processes in separate terminals from the project root:
-
-```powershell
-php artisan queue:work database --queue=blockchain --timeout=60 --tries=3 --no-interaction
-```
-
-Start the scheduler in another terminal so pending registrations are dispatched every minute:
-
-```powershell
-php artisan schedule:work --no-interaction
-```
-
-If the registry bridge is configured, start it in a third terminal:
-
-```powershell
-node --env-file=storage/app/private/besu/bridge.env config/besu/bridge.mjs
-```
-
-To dispatch pending registrations immediately instead of waiting for the scheduler:
-
-```powershell
-php artisan blockchain:dispatch-registrations --limit=100 --no-interaction
-```
+Use the ownership command only when this state belongs to your checkout. Review any separately reported parent directory or lock-file ownership before retrying. If an elevated npm install left unreadable dependencies, move `node_modules` aside and reinstall with `npm ci` as the checkout owner. If ownership is correct but the container preflight fails, check the active Docker context, bind-mount sharing, and any UID remapping. A rootless or user-namespace-remapped daemon can present different IDs inside the container. Use a local Docker context that maps your non-root runtime identity to the owner of these files. [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/) · [Docker user namespace mapping](https://docs.docker.com/engine/security/userns-remap/)
 
 ### Create your own initial administrator
 
-As an alternative to the demo-account setup above, migrate a new database without `--seed`, then run the interactive administrator command:
+Run setup on a new local database with `LGU_SETUP_SEED_DEMO=0`, then run the interactive administrator command:
 
-```powershell
-php artisan migrate --no-interaction
+```bash
 php artisan app:create-admin
 ```
 
@@ -71,7 +64,7 @@ With `APP_ENV=local`, this also seeds 4 departments, 6 positions, an illustrativ
 
 To add the same payroll setup data when your administrator already exists, run:
 
-```powershell
+```bash
 php artisan db:seed --class=PayrollMasterDataSeeder --no-interaction
 ```
 
@@ -81,7 +74,7 @@ See the [browser workflow and mock data](docs/browser-workflow-mock-data.md) for
 
 ## Verification
 
-```powershell
+```bash
 php artisan test --compact
 php vendor/bin/pint --dirty --format agent
 npm run build
@@ -94,8 +87,8 @@ Normal tests require in-memory SQLite or a database with the `lgu_payroll_qa_` p
 
 After verification, with the Vite development server stopped:
 
-```powershell
-python config/deployment/build_release.py
+```bash
+python3 config/deployment/build_release.py
 ```
 
 The ZIP and SHA-256 sidecar are written to ignored `storage/app/private/releases/`. Each ZIP includes application source, lockfiles, built frontend assets, deployment examples, and a manifest containing per-file hashes, source commit, and whether the working tree was dirty. Review and commit the source before a final production release. The archive excludes `.env`, vendor packages, node_modules, runtime bootstrap caches, local databases, Besu keys, browser profiles, and other private storage. Composer dependencies must be installed on the target using `composer.lock`.
@@ -111,10 +104,32 @@ The production template is `.env.production.example`. It is an example, not a co
 5. For the first installation with an empty users table, temporarily provide INITIAL_ADMIN_USERNAME, INITIAL_ADMIN_EMAIL, and INITIAL_ADMIN_PASSWORD via the environment. The password must contain at least 16 characters, mixed case, digits and symbols. Run `php artisan db:seed --class=ProductionDatabaseSeeder --force --no-interaction`. Existing accounts are never overwritten. Roles, permissions, system identity defaults, employment types, earning types, deduction types, and one administrator are created; no employees, salary schedules or statutory amounts are seeded in production.
 6. Remove the INITIAL_ADMIN_PASSWORD secret after bootstrap and rebuild configuration caches. Configure organization identity and authorized staff through the interface. Import only client-approved reference data and payroll policies.
 7. Enable and configure the versioned payroll registry, organization namespace, pinned chain/genesis/contract/code/signer identity, authenticated bridge, worker and scheduler as described in the blockchain guide. Keep signing keys in managed infrastructure. The legacy Besu driver verifies historical proofs and cannot submit new ones; production preflight requires the supported registry transport. The local four-container stack and raw development key are not a production deployment design. Restrict RPC/signing access and verify registration/confirmation/integrity in staging.
-8. Install the report worker below, then warm caches with `php artisan optimize --no-interaction`. Run `php artisan deployment:check --production --no-interaction`. Resolve every failure; the final message also identifies manual checks the command cannot prove.
+8. Install the Ubuntu services below, then warm caches with `php artisan optimize --no-interaction`. Run `php artisan deployment:check --production --no-interaction`. Resolve every failure; the final message also identifies manual checks the command cannot prove.
 9. Verify login for each role, inactive-account rejection, independent payroll approval, an authorized report export, printable payslips, worker health, HTTPS redirects/cookies, and Besu evidence. Approve the release only after the backup restore drill and client payroll-policy acceptance. No external deployment is performed by this repository's release builder.
 
 The supplied preflight checks the repository's database-backed deployment baseline. A different session/cache/queue architecture needs a corresponding reviewed configuration rather than treating the command as a universal hosting validator.
+
+### Ubuntu Server 24.04 LTS services
+
+1. Install Nginx, MySQL, Docker Engine and its Compose plugin, Node.js, and PHP 8.5 CLI/FPM from your approved package sources. The sample units assume `/usr/bin/php8.5`, `/usr/bin/node`, and `php8.5-fpm.service`. Install the corresponding PHP extensions, including `pdo_mysql` and `pcntl` for the CLI queue workers. Provision a dedicated MySQL schema and account scoped to it. For a dedicated database on the app host, install [the MySQL loopback configuration](config/deployment/mysql/payroll.cnf) in `/etc/mysql/mysql.conf.d/`. Configure backups and a protected production `.env`. [Ubuntu MySQL guide](https://documentation.ubuntu.com/server/how-to/databases/install-mysql/) · [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+2. Create unprivileged system users and groups `payroll` and `payroll-bridge`. Use `/var/www/lgu-payroll/current` for the active release. Keep release code readable for the two services, and allow `www-data` to traverse the release path and read `public/`. Grant `payroll` write access to persistent Laravel storage and `bootstrap/cache`. Store Laravel's production `.env` with mode `0640`, readable by the `payroll` group. Run `npm ci --omit=dev` as the release owner to install the bridge's runtime dependency. The release archive contains the compiled frontend.
+3. Install [the Nginx site](config/deployment/nginx/payroll.conf) under `/etc/nginx/sites-available/` and link it into `sites-enabled/`. Replace the example hostname and certificate paths. Install [the FPM pool](config/deployment/php-fpm/payroll.conf) under `/etc/php/8.5/fpm/pool.d/`. Validate with `sudo nginx -t` and `sudo php-fpm8.5 -t`, then reload the services. Use the same HTTPS origin for Laravel's `APP_URL`.
+4. Configure the bridge and approved blockchain inputs using the [production blockchain instructions](docs/blockchain-anchoring.md#ubuntu-production-services). Store the bridge journal outside the release, owned and writable by `payroll-bridge` only. Keep the original journal, chain state and signer configuration available across releases.
+5. Install the systemd units and enable the target. Enable the Besu unit on a host running the approved local production Compose stack. If using managed endpoints, leave that unit disabled.
+
+```bash
+sudo install -m 0644 config/deployment/systemd/payroll* /etc/systemd/system/
+sudo install -Dm0644 config/deployment/systemd/web-recovery.conf /etc/systemd/system/nginx.service.d/payroll-recovery.conf
+sudo install -Dm0644 config/deployment/systemd/web-recovery.conf /etc/systemd/system/php8.5-fpm.service.d/payroll-recovery.conf
+sudo systemctl daemon-reload
+# Only on a host running the approved production Compose stack:
+sudo systemctl enable payroll-besu.service
+sudo systemctl enable --now payroll.target
+systemctl status payroll.target payroll-bridge.service payroll-blockchain-worker.service payroll-reports.service payroll-scheduler.timer
+journalctl -u payroll-bridge.service -u payroll-blockchain-worker.service
+```
+
+The target starts the web, database and application services at boot. Systemd restarts the web services, bridge, and queue workers, the timer runs the scheduler each minute, and Docker restarts the production containers. Restart the application units after switching the release symlink. Run both deployment and blockchain readiness checks under the production profile and verify HTTPS and a staging payroll proof before activating production.
 
 ## Reports and background workers
 
@@ -129,7 +144,7 @@ php artisan queue:work database --queue=reports,default --sleep=3 --tries=3 --ti
 php artisan queue:failed
 ```
 
-The database retry reservation is 90 seconds, longer than the 60-second worker timeout. Review `config/deployment/reports-worker.conf` for a Linux Supervisor example and replace its user, paths and logging destinations for the selected host. Monitor failed jobs and worker backlog; reconcile failures before retrying. Restart workers after a release on a conventional server. Managed platforms may manage that restart themselves.
+The database retry reservation is 90 seconds, longer than the 60-second worker timeout. On Ubuntu, use the systemd workers above. The existing Supervisor example is available for hosts already using Supervisor. Start only one supervisor for each queue. Monitor failed jobs and worker backlog; reconcile failures before retrying. Restart workers after a release on a conventional server. Managed platforms may manage that restart themselves.
 
 Payroll computation, approval and finalization are explicit user actions. Enabled registry dispatch uses the configured scheduler and blockchain worker. Use a single coordinated scheduler and inspect `php artisan schedule:list --no-interaction` before enabling `schedule:run` every minute. Backups are a separate host/database responsibility; an idle Laravel scheduler does not mean a backup exists.
 
@@ -147,7 +162,7 @@ Use a separate environment with fictional records and prechecked individual role
 
 If configuration is cached, clear/rebuild it after reviewing the intended environment settings; restart long-running application processes as needed. Then run the read-only demo preflight:
 
-```powershell
+```bash
 php artisan deployment:check --demo --no-interaction
 ```
 

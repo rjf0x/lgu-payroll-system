@@ -1,0 +1,17 @@
+[Unit]
+Description=LGU Payroll blockchain queue worker
+After=mysql.service payroll-bridge.service
+PartOf=payroll.target
+
+[Service]
+User=payroll
+Group=payroll
+WorkingDirectory=/var/www/lgu-payroll/current
+ExecStart=/usr/bin/php8.5 artisan queue:work database --queue=blockchain --sleep=3 --tries=3 --timeout=60 --max-time=3600 --no-interaction
+Restart=always
+RestartSec=5
+TimeoutStopSec=75
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
