@@ -51,12 +51,12 @@ if (besuStatus) {
                 throw new Error('Invalid connection status');
             }
             label.textContent = status.connected ? 'Node connected' : 'Node unavailable';
-            dot.classList.remove('bg-slate-400', 'bg-emerald-600', 'bg-red-600');
-            dot.classList.add(status.connected ? 'bg-emerald-600' : 'bg-red-600');
+            dot.classList.remove('bg-muted', 'bg-success', 'bg-danger');
+            dot.classList.add(status.connected ? 'bg-success' : 'bg-danger');
         } catch {
             label.textContent = 'Node status unavailable';
-            dot.classList.remove('bg-emerald-600', 'bg-red-600');
-            dot.classList.add('bg-slate-400');
+            dot.classList.remove('bg-success', 'bg-danger');
+            dot.classList.add('bg-muted');
         } finally {
             checking = false;
         }

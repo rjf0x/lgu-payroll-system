@@ -14,7 +14,7 @@
         </x-card>
     @endif
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">Grade-and-step or direct-rate compensation attached to an employment record.</p>
+        <p class="text-sm text-muted">Grade-and-step or direct-rate compensation attached to an employment record.</p>
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('compensation-profiles.create') }}">
                 Add Compensation Profile
@@ -25,7 +25,7 @@
     <div class="min-w-0">
         <x-results :items="$profiles" />
         <x-table label="Compensation Profiles records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Employee</th>
                     <th scope="col" class="px-4 py-3 text-left">Basis</th>
@@ -43,13 +43,13 @@
                             </a>
                             <div class="ui-table-secondary">{{ $profile->employmentRecord->position->position_title }}</div>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">
+                        <td class="px-4 py-3 text-muted">
                             {{ $profile->gradeStep ? 'Grade & Step' : ucfirst(strtolower($profile->pay_basis)) }}
                         </td>
                         <td class="px-4 py-3 font-mono text-right tabular-nums">
                             ₱{{ number_format((float) ($profile->gradeStep->monthly_salary ?? $profile->basic_rate), 2) }}
                         </td>
-                        <td class="px-4 py-3 text-slate-600">
+                        <td class="px-4 py-3 text-muted">
                             {{ $profile->effective_from?->format('M d, Y') }} – {{ $profile->effective_to?->format('M d, Y') ?? 'present' }}
                         </td>
                         <td class="px-4 py-3 text-right ui-table-actions">
@@ -62,7 +62,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No compensation profiles.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No compensation profiles.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

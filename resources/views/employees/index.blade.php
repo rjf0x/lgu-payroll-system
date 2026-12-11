@@ -43,7 +43,7 @@
                         <td class="px-4 py-3 ui-table-primary">
                             <a href="{{ route('employees.show', ['employee' => $employee] + request()->only(['q', 'page'])) }}" class="font-medium text-brand hover:underline">{{ $employee->full_name }}</a>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">{{ $employee->sex }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $employee->sex }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $employee->employment_records_count }}</td>
                         <td class="px-4 py-3 text-right ui-table-actions">
                             <x-action-menu :label="'Actions for '.$employee->full_name">

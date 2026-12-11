@@ -2,7 +2,7 @@
 
 <x-card :id="$id" :heading="$heading" class="scroll-mt-6">
     <p class="mb-3 text-sm text-muted">Five most recent records by effective date. Future and expired records may appear.</p>
-    <ul class="divide-y divide-slate-200">
+    <ul class="divide-y divide-line">
         @forelse ($records as $record)
             <li class="py-3 text-sm">
                 <p class="font-semibold">{{ $kind === 'compensation' ? str_replace('_', ' ', $record->pay_basis) : ($kind === 'earnings' ? $record->earningType->earning_name : $record->deductionType->deduction_name) }}</p>

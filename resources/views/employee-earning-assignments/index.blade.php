@@ -14,7 +14,7 @@
         </x-card>
     @endif
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">Recurring or one-time earnings assigned to an employment record.</p>
+        <p class="text-sm text-muted">Recurring or one-time earnings assigned to an employment record.</p>
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('employee-earning-assignments.create') }}">Add Assignment</x-button>
         @endcan
@@ -23,7 +23,7 @@
     <div class="min-w-0">
         <x-results :items="$assignments" />
         <x-table label="Employee Earnings records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Employee</th>
                     <th scope="col" class="px-4 py-3 text-left">Earning</th>
@@ -38,11 +38,11 @@
                 @forelse ($assignments as $assignment)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $assignment->employmentRecord->employee->full_name }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $assignment->earningType->earning_name }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $assignment->earningType->earning_name }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $assignment->amount !== null ? '₱'.number_format((float) $assignment->amount, 2) : '—' }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $assignment->percentage !== null ? number_format((float) $assignment->percentage, 2).'%' : '—' }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $assignment->frequency }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $assignment->effective_from?->format('M d, Y') }} – {{ $assignment->effective_to?->format('M d, Y') ?? 'present' }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $assignment->frequency }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $assignment->effective_from?->format('M d, Y') }} – {{ $assignment->effective_to?->format('M d, Y') ?? 'present' }}</td>
                         <td class="px-4 py-3 text-right ui-table-actions">
                             <x-action-menu :label="'Actions for earning assignment #'.$assignment->getKey()">
                                 @can('compensation.manage')
@@ -52,7 +52,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No earning assignments.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No earning assignments.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

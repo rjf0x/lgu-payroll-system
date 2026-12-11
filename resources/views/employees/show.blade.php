@@ -36,7 +36,7 @@
                 @can('employees.manage')
                     <x-button icon="add" :href="route('employment-records.create', ['employee_id' => $employee->employee_id, 'employee_workspace' => 1])" class="mb-3">Add employment</x-button>
                 @endcan
-                <ul class="divide-y divide-slate-200">
+                <ul class="divide-y divide-line">
                     @forelse ($employee->employmentRecords as $record)
                         <li class="py-4 text-sm">
                             <div class="flex flex-wrap items-center justify-between gap-3">

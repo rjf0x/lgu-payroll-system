@@ -6,7 +6,7 @@
 @section('content')
     <x-report-scope :run="$run" :organization-name="$systemSettings['organization_name']" />
     <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-slate-500">{{ $run->details->count() }} employee(s) · monthly payroll register.</p>
+        <p class="text-sm text-muted">{{ $run->details->count() }} employee(s) · monthly payroll register.</p>
         <div class="flex flex-wrap gap-3">
             <x-button icon="back" variant="secondary" href="{{ route('payroll-runs.show', $run) }}">Back to run</x-button>
             <x-button icon="document" variant="secondary" href="{{ route('payroll-runs.payslips', $run) }}">Payslips</x-button>
@@ -22,7 +22,7 @@
             <p>{{ $reportNotes }}</p>
         @endisset
         <x-table label="Payroll Register records">
-            <thead class="bg-slate-50 uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas uppercase tracking-wide text-muted">
                 <tr>
                     @foreach ($headers as $header)
                         <th scope="col" class="px-3 py-3 {{ $loop->index < 4 ? 'text-left' : 'text-right tabular-nums' }} {{ $loop->index === 2 ? 'ui-table-primary' : '' }}">{{ $header }}</th>
@@ -39,11 +39,11 @@
                         @endforeach
                     </tr>
                 @empty
-                    <tr><td colspan="{{ count($headers) }}" class="px-3 py-8 text-center text-slate-500">No payroll details.</td></tr>
+                    <tr><td colspan="{{ count($headers) }}" class="px-3 py-8 text-center text-muted">No payroll details.</td></tr>
                 @endforelse
             </tbody>
             @if (! empty($rows))
-                <tfoot class="bg-slate-100 font-semibold">
+                <tfoot class="bg-panel-hover font-semibold">
                     <tr>
                         @foreach ($totals as $cell)
                             <td class="px-3 py-3 {{ $loop->index < 4 ? 'text-left' : 'text-right font-mono tabular-nums' }} {{ $loop->index === 2 ? 'ui-table-primary' : '' }}">

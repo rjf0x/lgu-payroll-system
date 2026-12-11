@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">Loan, contribution, GABE, and other deduction definitions.</p>
+        <p class="text-sm text-muted">Loan, contribution, GABE, and other deduction definitions.</p>
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('deduction-types.create') }}">Add Deduction Type</x-button>
         @endcan
@@ -14,7 +14,7 @@
     <div class="min-w-0">
         <x-results :items="$deductionTypes" />
         <x-table label="Deduction Types records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Name</th>
                     <th scope="col" class="px-4 py-3 text-left">Category</th>
@@ -29,8 +29,8 @@
                 @forelse ($deductionTypes as $deductionType)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $deductionType->deduction_name }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $deductionType->deduction_category }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $deductionType->computation_type }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $deductionType->deduction_category }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $deductionType->computation_type }}</td>
                         <td class="px-4 py-3">{{ $deductionType->is_statutory ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3">{{ $deductionType->is_pre_tax ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$deductionType->status" /></td>
@@ -43,7 +43,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No deduction types.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No deduction types.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

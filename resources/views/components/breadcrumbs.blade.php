@@ -21,10 +21,10 @@
         <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <li><a href="{{ route('dashboard') }}" class="font-semibold text-brand hover:underline">Dashboard</a></li>
             @if ($hasParent)
-                <li aria-hidden="true" class="text-slate-300">/</li>
+                <li aria-hidden="true" class="text-muted">/</li>
                 <li><a href="{{ route($parentRoute) }}" class="font-semibold text-brand hover:underline">{{ $parentLabel }}</a></li>
             @endif
-            <li aria-hidden="true" class="text-slate-300">/</li>
+            <li aria-hidden="true" class="text-muted">/</li>
             <li aria-current="page">@yield('title', 'Current page')</li>
         </ol>
     </nav>

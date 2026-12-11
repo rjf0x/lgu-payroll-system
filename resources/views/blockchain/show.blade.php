@@ -19,7 +19,7 @@
             <p>No integrity check has been recorded for this anchor.</p>
         @endif
         @if (! $anchor->contract_address && str_starts_with($anchor->network_name, 'simulated:'))
-            <p class="mt-3 font-semibold text-amber-900">Simulated proof: this checks local records and provides no independent blockchain evidence.</p>
+            <p class="mt-3 font-semibold text-warning-ink">Simulated proof: this checks local records and provides no independent blockchain evidence.</p>
         @elseif ($anchor->contract_address || str_starts_with($anchor->network_name, 'besu:'))
             <p class="mt-3 text-muted">Legacy blockchain proof: verification reads the confirmed transaction and contract state from the original configured Besu node. New network submissions use versioned payroll registration.</p>
         @else
@@ -32,52 +32,52 @@
             <x-button icon="verify" type="submit" variant="primary">{{ $anchor->anchor_status === 'PENDING' ? 'Check confirmation and verify' : 'Verify integrity' }}</x-button>
         </form>
     </x-card>
-    <div class="mb-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="mb-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
                 <dd class="mt-1 font-semibold">{{ $anchor->anchor_status }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Network</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Network</dt>
                 <dd class="mt-1">{{ $anchor->network_name }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Hash Algorithm</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Hash Algorithm</dt>
                 <dd class="mt-1">{{ $anchor->hash_algorithm }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Anchored By</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Anchored By</dt>
                 <dd class="mt-1">{{ $anchor->anchoredBy?->username }} · <x-local-time :value="$anchor->anchored_at" /></dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Block Number</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Block Number</dt>
                 <dd class="mt-1 font-mono">{{ $anchor->block_number ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Contract</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Contract</dt>
                 <dd class="mt-1 font-mono text-xs">{{ $anchor->contract_address ?? '—' }}</dd>
             </div>
         </dl>
 
         <div class="mt-5 space-y-3 text-sm">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Stored Payload Hash</dt>
-                <dd class="mt-1 break-all rounded-md bg-slate-50 px-3 py-2 font-mono text-xs">{{ $anchor->payload_hash }}</dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Stored Payload Hash</dt>
+                <dd class="mt-1 break-all rounded-md bg-canvas px-3 py-2 font-mono text-xs">{{ $anchor->payload_hash }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Transaction ID</dt>
-                <dd class="mt-1 break-all rounded-md bg-slate-50 px-3 py-2 font-mono text-xs">{{ $anchor->transaction_id ?? '—' }}</dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Transaction ID</dt>
+                <dd class="mt-1 break-all rounded-md bg-canvas px-3 py-2 font-mono text-xs">{{ $anchor->transaction_id ?? '—' }}</dd>
             </div>
         </div>
 
 
     </div>
 
-    <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-700">Verification History</div>
+    <div class="rounded-xl border border-line bg-surface shadow-sm">
+        <div class="border-b border-line px-5 py-3 text-sm font-semibold text-ink">Verification History</div>
         <x-table label="Anchor Detail records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-5 py-2 text-center ui-table-primary">Result</th>
                     <th scope="col" class="px-5 py-2 text-left">Verified By</th>
@@ -91,12 +91,12 @@
                         <td class="px-5 py-2 text-center ui-table-primary">
                             <x-status :value="$log->verification_result" />
                         </td>
-                        <td class="px-5 py-2 text-slate-600">{{ $log->verifiedBy?->username }}</td>
-                        <td class="px-5 py-2 text-slate-500"><x-local-time :value="$log->verified_at" /></td>
+                        <td class="px-5 py-2 text-muted">{{ $log->verifiedBy?->username }}</td>
+                        <td class="px-5 py-2 text-muted"><x-local-time :value="$log->verified_at" /></td>
                         <td class="px-5 py-2 font-mono text-xs">{{ substr($log->calculated_hash, 0, 24) }}…</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-5 py-6 text-center text-slate-500">No verifications yet.</td></tr>
+                    <tr><td colspan="4" class="px-5 py-6 text-center text-muted">No verifications yet.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

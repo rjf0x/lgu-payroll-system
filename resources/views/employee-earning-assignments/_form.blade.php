@@ -49,7 +49,7 @@
         </div>
     </div>
 
-    <p class="text-xs text-slate-500">Automatic assignments support active, recurring monthly earnings only. Enter annual or one-time earnings explicitly in the applicable payroll period. Provide an amount, a percentage, or both; an amount takes precedence.</p>
+    <p class="text-xs text-muted">Automatic assignments support active, recurring monthly earnings only. Enter annual or one-time earnings explicitly in the applicable payroll period. Provide an amount, a percentage, or both; an amount takes precedence.</p>
 
     <x-audit-change-context />
 

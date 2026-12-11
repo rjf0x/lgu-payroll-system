@@ -4,22 +4,22 @@
 @section('heading', $schedule->schedule_name)
 
 @section('content')
-    <div class="mb-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="mb-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-4">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Effective From</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Effective From</dt>
                 <dd class="mt-1">{{ $schedule->effective_from?->format('M d, Y') }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Effective To</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Effective To</dt>
                 <dd class="mt-1">{{ $schedule->effective_to?->format('M d, Y') ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Reference</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Reference</dt>
                 <dd class="mt-1">{{ $schedule->reference_document ?: '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
                 <dd class="mt-1"><x-status :value="$schedule->status" /></dd>
             </div>
         </dl>
@@ -37,14 +37,14 @@
     </div>
 
     <div class="min-w-0">
-        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-            <span class="text-sm font-semibold text-slate-700">Grade Steps</span>
+        <div class="flex items-center justify-between border-b border-line px-6 py-4">
+            <span class="text-sm font-semibold text-ink">Grade Steps</span>
             @can('compensation.manage')
                 <x-button icon="add" :href="route('salary-grade-steps.create', ['salary_schedule_id' => $schedule->salary_schedule_id])" class="ui-button-compact">Add Grade Step</x-button>
             @endcan
         </div>
         <x-table label="Salary Schedule records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums ui-table-primary">Grade</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Step</th>
@@ -67,7 +67,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No grade steps yet.</td></tr>
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-muted">No grade steps yet.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

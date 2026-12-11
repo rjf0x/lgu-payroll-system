@@ -5,12 +5,12 @@
 
 @section('content')
     <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <p class="max-w-2xl text-sm text-slate-600">Review recorded activity by user, module, action, or date. This view and its CSV export contain event metadata; before/after payloads and browser identifiers are excluded.</p>
+        <p class="max-w-2xl text-sm text-muted">Review recorded activity by user, module, action, or date. This view and its CSV export contain event metadata; before/after payloads and browser identifiers are excluded.</p>
         <x-button icon="download" variant="primary" href="{{ route('audit-logs.export', $filters) }}">Export filtered CSV</x-button>
     </div>
 
     @if ($errors->any())
-        <div role="alert" class="mb-5 rounded-lg border border-rose-300 bg-rose-50 p-4 text-rose-900">
+        <div role="alert" class="mb-5 rounded-lg border border-danger-soft bg-danger-soft p-4 text-danger-ink">
             <h2 class="font-semibold">Check your filters</h2>
             <ul class="mt-2 list-inside list-disc text-sm">
                 @foreach ($errors->all() as $error)
@@ -20,7 +20,7 @@
         </div>
     @endif
 
-    <form method="GET" action="{{ route('audit-logs.index') }}" class="mb-5 grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3">
+    <form method="GET" action="{{ route('audit-logs.index') }}" class="mb-5 grid gap-4 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
         <x-form.select name="module" label="Module" :options="$modules->mapWithKeys(fn ($module) => [$module => $module])->all()" :selected="$filters['module'] ?? null" placeholder="All modules" />
         <x-form.select name="action" label="Action" :options="$actions->mapWithKeys(fn ($action) => [$action => $action])->all()" :selected="$filters['action'] ?? null" placeholder="All actions" />
         <x-form.select name="user_id" label="User" :options="$users->pluck('username', 'user_id')->all()" :selected="$filters['user_id'] ?? null" placeholder="All users (including system events)" />
@@ -32,12 +32,12 @@
         </div>
         </form>
 
-    <p class="mb-3 text-sm text-slate-600">{{ number_format($logs->total()) }} matching events. Newest first. Dates use {{ config('app.display_timezone') }}.</p>
-    <div role="region" aria-label="Audit events" tabindex="0" class="overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-focus">
+    <p class="mb-3 text-sm text-muted">{{ number_format($logs->total()) }} matching events. Newest first. Dates use {{ config('app.display_timezone') }}.</p>
+    <div role="region" aria-label="Audit events" tabindex="0" class="overflow-x-auto rounded-xl border border-line bg-surface focus-visible:outline-2 focus-visible:outline-focus">
         <x-results :items="$logs" />
         <x-table label="Audit trail records">
             <caption class="sr-only">Recorded audit activity, newest first</caption>
-            <thead class="bg-slate-50 text-slate-600">
+            <thead class="bg-canvas text-muted">
                 <tr>
                     @foreach (['Event', 'When', 'User', 'Module', 'Action', 'Record', 'IP address'] as $heading)
                         <th scope="col" class="px-4 py-3 font-semibold {{ $heading === 'When' ? 'ui-table-primary' : '' }}">{{ $heading }}</th>
@@ -56,7 +56,7 @@
                         <td class="px-4 py-3">{{ $log->ip_address ?? 'Unavailable' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-10 text-center text-slate-600">No activity matches these filters. Try a wider date range or reset the filters.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-10 text-center text-muted">No activity matches these filters. Try a wider date range or reset the filters.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

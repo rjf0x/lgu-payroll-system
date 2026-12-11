@@ -17,7 +17,7 @@
             <x-card heading="Additional compensation and correction references">
                 <p>{{ $run->purpose }}</p>
                 @foreach ($run->details as $detail)
-                    <dl class="mt-3 space-y-1 border-t border-slate-200 pt-3 text-sm">
+                    <dl class="mt-3 space-y-1 border-t border-line pt-3 text-sm">
                         <div><dt class="font-semibold">{{ $detail->employee_name_snapshot }} / {{ $detail->compensation_reference ?? 'Reference required' }}</dt><dd>{{ $detail->coverage_start?->toDateString() ?? 'Coverage required' }} to {{ $detail->coverage_end?->toDateString() ?? 'Coverage required' }}</dd></div>
                         <div><dt>Reason</dt><dd>{{ $detail->compensation_reason }}</dd></div>
                         <div><dt>Accounting authorization</dt><dd>{{ $detail->accounting_basis }}</dd></div>
@@ -50,7 +50,7 @@
                 @foreach (['Total Gross' => $totalGross, 'Total Deductions' => $totalDeductions, 'Total Net Pay' => $totalNet, 'Employer Contributions' => $employerContributions] as $label => $amount)
                     <div class="ui-card">
                         <dt class="text-sm text-muted">{{ $label }}</dt>
-                        <dd class="mt-2 break-words text-xl font-semibold tabular-nums text-brand-strong">₱{{ number_format($amount, 2) }}</dd>
+                        <dd class="mt-2 break-words text-xl font-semibold tabular-nums text-navy">₱{{ number_format($amount, 2) }}</dd>
                     </div>
                 @endforeach
             </dl>
@@ -177,7 +177,7 @@
                         <x-form.textarea name="remarks" label="Review remarks" id="approval-remarks" maxlength="2000" hint="Approval remarks (optional). A reason is required to return or reject this payroll." />
                         <div class="flex flex-wrap gap-3">
                             @if ($canApprove)
-                                <x-button icon="approve" type="submit" variant="primary" :formaction="route('payroll-runs.approve', $run)" data-confirm-title="Approve payroll?" data-confirm-description="This records your approval. Finalization remains a separate action.">Approve</x-button>
+                                <x-button icon="approve" type="submit" variant="success" :formaction="route('payroll-runs.approve', $run)" data-confirm-title="Approve payroll?" data-confirm-description="This records your approval. Finalization remains a separate action.">Approve</x-button>
                             @endif
                             @if ($canReturn)
                                 <x-button icon="return" type="submit" variant="warning" :formaction="route('payroll-runs.return', $run)" data-requires-remarks data-confirm-title="Return for correction?" data-confirm-description="This returns the run to preparation. Your remarks explain what must be corrected.">Return</x-button>
@@ -253,7 +253,7 @@
                                 <p>Historical legacy proof. View the anchor for its original network identity and limited digest scope; new network submissions use versioned registration.</p>
                             @endif
                             <p class="text-muted">Anchored: <x-local-time :value="$run->anchor->anchored_at" /></p>
-                            <p class="break-all rounded-lg bg-slate-50 p-3 font-mono">{{ $run->anchor->payload_hash }}</p>
+                            <p class="break-all rounded-lg bg-canvas p-3 font-mono">{{ $run->anchor->payload_hash }}</p>
                             <x-button icon="view" :href="route('blockchain-anchors.show', $run->anchor)">View &amp; verify anchor</x-button>
                         </div>
                     @else

@@ -5,19 +5,19 @@
 
 @section('content')
     <div class="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1">
+        <div class="rounded-xl border border-line bg-surface p-6 shadow-sm lg:col-span-1">
             <dl class="space-y-4 text-sm">
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Code</dt>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Code</dt>
                     <dd class="mt-1 font-mono text-xs">{{ $department->department_code }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</dt>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
                     <dd class="mt-1"><x-status :value="$department->status" /></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Description</dt>
-                    <dd class="mt-1 text-slate-700">{{ $department->description ?: '—' }}</dd>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Description</dt>
+                    <dd class="mt-1 text-ink">{{ $department->description ?: '—' }}</dd>
                 </div>
             </dl>
 
@@ -33,16 +33,16 @@
             @endcan
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div class="border-b border-slate-100 px-6 py-4 text-sm font-semibold text-slate-700">Positions</div>
-            <ul class="divide-y divide-slate-100 text-sm">
+        <div class="rounded-xl border border-line bg-surface shadow-sm lg:col-span-2">
+            <div class="border-b border-line px-6 py-4 text-sm font-semibold text-ink">Positions</div>
+            <ul class="divide-y divide-line text-sm">
                 @forelse ($department->positions as $position)
                     <li class="flex items-center justify-between px-6 py-3">
                         <a href="{{ route('positions.show', $position) }}" class="text-brand hover:underline">{{ $position->position_title }}</a>
-                        <span class="text-xs text-slate-500">SG {{ $position->salary_grade ?? '—' }}</span>
+                        <span class="text-xs text-muted">SG {{ $position->salary_grade ?? '—' }}</span>
                     </li>
                 @empty
-                    <li class="px-6 py-8 text-center text-slate-500">No positions in this department.</li>
+                    <li class="px-6 py-8 text-center text-muted">No positions in this department.</li>
                 @endforelse
             </ul>
         </div>

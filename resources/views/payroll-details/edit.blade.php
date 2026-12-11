@@ -13,14 +13,14 @@
     <form method="POST" action="{{ route('payroll-details.update', [$run, $detail]) }}" class="payroll-detail-form ui-compact-form flex flex-col gap-4" data-payroll-detail-form data-submit-feedback>
         @csrf
         @method('PUT')
-        <section aria-labelledby="employee-inputs-heading" class="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
-            <h2 id="employee-inputs-heading" class="text-sm font-semibold text-ink">Employee &amp; approved inputs</h2>
+        <section aria-labelledby="employee-inputs-heading" class="rounded-xl border border-line bg-surface p-4 shadow-sm">
+            <h2 id="employee-inputs-heading" class="text-sm font-semibold text-navy">Employee &amp; approved inputs</h2>
             @if ($requiresEligibilityException)
                 <div class="mt-3">
                     <x-form.textarea name="eligibility_reason" label="Retain employee: eligibility justification" :value="$detail->eligibility_reason" maxlength="2000" required hint="Document the employment dates, earned compensation, and authorization supporting payment for this coverage period. Saving confirms eligibility and recomputes current inputs." />
                 </div>
             @endif
-            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-slate-200 pb-3 text-sm sm:grid-cols-4">
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-line pb-3 text-sm sm:grid-cols-4">
                 <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Position</dt><dd class="break-words font-semibold">{{ $detail->position_snapshot }}</dd></div>
                 <div><dt class="text-xs text-muted">Basic pay · PHP</dt><dd class="font-semibold tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</dd></div>
                 <div><dt class="text-xs text-muted">Pay basis</dt><dd class="font-semibold">{{ str_replace('_', ' ', $detail->pay_basis_snapshot) }}</dd></div>
@@ -60,8 +60,8 @@
             @endif
         </section>
 
-        <section aria-labelledby="payroll-adjustments-heading" class="min-w-0 rounded-xl border border-slate-200 bg-surface shadow-sm">
-            <div class="border-b border-slate-200 px-4 pt-3">
+        <section aria-labelledby="payroll-adjustments-heading" class="min-w-0 rounded-xl border border-line bg-surface shadow-sm">
+            <div class="border-b border-line px-4 pt-3">
                 <h2 id="payroll-adjustments-heading" class="text-sm font-semibold">Payroll adjustments</h2>
                 <p class="mt-1 text-xs text-muted">{{ $accountingPolicyRequired ? 'Amounts remain provisional until accounting confirms tax and contribution treatment.' : 'Statutory contributions and withholding tax use the configured calculation method when you save.' }} All amounts are in PHP.</p>
                 <div hidden data-payroll-tabs aria-label="Payroll adjustment categories" class="mt-2 flex gap-1">
@@ -84,13 +84,13 @@
             <x-form.feedback name="inputs_confirmed" id="inputs_confirmed" />
         </div>
 
-        <div class="payroll-detail-actions sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border border-slate-300 bg-surface p-3 shadow-sm" aria-label="Payroll summary and actions">
+        <div class="payroll-detail-actions sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border border-line bg-surface p-3 shadow-sm" aria-label="Payroll summary and actions">
             <div class="min-w-0">
                 <p class="text-xs font-semibold text-muted">Last computed · PHP</p>
                 <dl class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     <div class="hidden sm:block"><dt class="text-muted">Gross pay</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</dd></div>
                     <div class="hidden sm:block"><dt class="text-muted">Deductions + LBP</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->total_deductions + (float) $detail->lbp_loan_deduction, 2) }}</dd></div>
-                    <div><dt class="text-brand-ink">Net pay</dt><dd class="text-sm font-bold tabular-nums text-brand-ink">{{ number_format((float) $detail->net_pay, 2) }}</dd></div>
+                    <div><dt class="text-navy">Net pay</dt><dd class="text-sm font-bold tabular-nums text-navy">{{ number_format((float) $detail->net_pay, 2) }}</dd></div>
                 </dl>
                 <p data-payroll-save-status role="status" class="mt-1 text-xs text-muted">{{ session()->hasOldInput() ? 'Unsaved changes. Totals update when you save.' : 'Totals update when you save.' }}</p>
             </div>
@@ -100,7 +100,7 @@
             </div>
         </div>
     </form>
-    <section class="mt-6 rounded-xl border border-slate-200 bg-surface p-4" aria-labelledby="remove-employee-heading">
+    <section class="mt-6 rounded-xl border border-line bg-surface p-4" aria-labelledby="remove-employee-heading">
         <h2 id="remove-employee-heading" class="text-sm font-semibold">Remove employee from this run</h2>
         <p class="mt-2 text-sm text-muted">Confirm that compensation is not payable in this run. Removal deletes this editable payroll detail and its financial rows.</p>
         <form method="POST" action="{{ route('payroll-details.destroy', [$run, $detail]) }}" class="mt-3 space-y-3" onsubmit="return confirm('Remove this employee and their payroll detail from this run?')">
