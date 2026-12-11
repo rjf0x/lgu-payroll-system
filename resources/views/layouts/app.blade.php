@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard') | {{ $systemSettings['system_name'] }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('basey-municipal-seal.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('print-styles')
 </head>
@@ -16,7 +17,7 @@
         <div id="navigation-panel" class="flex h-full min-h-0 flex-col" tabindex="-1">
             <div class="flex min-h-20 shrink-0 items-center gap-3 border-b border-white/10 px-5 py-4">
                 <a href="{{ route('dashboard') }}" class="group flex min-w-0 flex-1 items-center gap-3 rounded-xl">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-sm font-bold tracking-tight text-brand-strong shadow-lg shadow-slate-950/20 transition-transform duration-200 group-hover:scale-[1.03]">LGU</span>
+                    <x-basey-seal class="size-11" />
                     <div class="min-w-0">
                         <p id="navigation-title" class="break-words text-sm font-semibold leading-5">{{ $systemSettings['system_name'] }}</p>
                         <p class="mt-1 break-words text-[0.7rem] font-medium uppercase tracking-[0.12em] text-blue-200">{{ $systemSettings['organization_name'] }}</p>

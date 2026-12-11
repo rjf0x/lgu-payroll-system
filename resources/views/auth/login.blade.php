@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign in | {{ $systemSettings['system_name'] }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('basey-municipal-seal.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="login-page min-h-dvh bg-slate-50 font-sans antialiased">
@@ -18,7 +19,7 @@
                         <circle cx="200" cy="200" r="90" stroke="currentColor" />
                     </svg>
                     <div class="relative flex items-start gap-3">
-                        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/10 text-sm font-bold tracking-wide">LGU</span>
+                        <x-basey-seal class="size-12" />
                         <div class="min-w-0 pt-0.5">
                             <p class="break-words text-base font-semibold">{{ $systemSettings['system_name'] }}</p>
                             <p class="mt-1 break-words text-sm text-brand-on-dark">{{ $systemSettings['organization_name'] }}</p>
@@ -51,7 +52,7 @@
                 <section aria-labelledby="login-heading" class="flex min-w-0 items-center px-6 py-10 sm:px-12 sm:py-14 lg:px-12 xl:px-16">
                     <div class="mx-auto w-full max-w-sm">
                         <div class="mb-10 flex items-center gap-3 lg:hidden">
-                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-strong text-sm font-bold text-white">LGU</span>
+                            <x-basey-seal class="size-11" />
                             <div class="min-w-0">
                                 <p class="break-words text-sm font-semibold">{{ $systemSettings['system_name'] }}</p>
                                 <p class="break-words text-sm text-muted">{{ $systemSettings['organization_name'] }}</p>
