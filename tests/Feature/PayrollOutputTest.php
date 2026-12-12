@@ -148,18 +148,13 @@ class PayrollOutputTest extends TestCase
         $this->assertDatabaseCount('payslips', $detailCount);
 
         $payslip = Payslip::firstOrFail();
-        $this->assertSame('GENERATED', $payslip->publication_status);
 
         $this->actingAs($officer)
             ->get(route('payslips.show', $payslip))
             ->assertOk()
             ->assertSee('data-page-loader data-current-kind="report"', false)
             ->assertSee('data-page-content', false)
-            ->assertSee('Net Take-Home Pay');
-
-        $this->actingAs($officer)
-            ->post(route('payslips.publish', $payslip))
-            ->assertRedirect();
+            ->assertSee('Net Take-Home Pay')->assertSee('Print or save as PDF');
 
         $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertNotNull($payslip->fresh()->published_at);

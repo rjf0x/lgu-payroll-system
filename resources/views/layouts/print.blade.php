@@ -10,7 +10,7 @@
 <body class="bg-canvas font-sans text-ink antialiased">
     <div class="no-print mx-auto flex max-w-3xl items-center flex-wrap justify-between gap-2 px-4 sm:px-6 py-4">
         <x-button icon="back" :href="route('payroll-runs.payslips', $payslip->payrollDetail->payrollRun)">Back to payslips</x-button>
-        <x-button icon="print" onclick="window.print()" variant="accent">Print</x-button>
+        <x-button icon="print" onclick="window.print()" variant="accent">Print or save as PDF</x-button>
     </div>
 
     <x-page-loader class="mx-auto max-w-3xl px-4" />

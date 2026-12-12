@@ -35,11 +35,6 @@ class Payslip extends Model
             && in_array($this->publication_status, [self::STATUS_GENERATED, self::STATUS_PUBLISHED], true);
     }
 
-    public function isPublishableFor(PayrollRun $run): bool
-    {
-        return $run->status === PayrollRun::STATUS_FINALIZED && $this->publication_status === self::STATUS_GENERATED;
-    }
-
     /**
      * @return array<string, string>
      */

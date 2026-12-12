@@ -5,14 +5,14 @@
 
 @section('content')
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-muted">Approved payslips are previews. Finalize the run before publishing. Returned payslips must be generated again after approval.</p>
+        <p class="text-sm text-muted">Generation publishes payslips immediately after payroll is finalized. Existing previews stay unpublished pending review.</p>
         <div class="flex flex-wrap gap-3">
             <x-button icon="back" variant="secondary" href="{{ route('payroll-runs.show', $run) }}">Back to run</x-button>
             @can('reports.generate')
                 <form method="POST" action="{{ route('payroll-runs.payslips.generate', $run) }}" data-submit-feedback>
                     @csrf
                     <x-button icon="document" type="submit" :disabled="! $canGenerate" variant="primary">
-                        Generate payslips
+                        Generate and publish payslips
                     </x-button>
                 </form>
             @endcan
@@ -40,7 +40,7 @@
                         <td class="px-4 py-3 text-center">
                             @if ($detail->payslip)
                                 <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $isPublished ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning-ink' }}">
-                                    {{ ! $canGenerate ? 'WITHDRAWN' : ($detail->payslip->isViewableFor($run) && $run->status !== \App\Models\PayrollRun::STATUS_FINALIZED ? 'PREVIEW' : $detail->payslip->publication_status) }}
+                                    {{ $isPublished ? 'PUBLISHED' : ($detail->payslip->isViewableFor($run) ? 'PREVIEW' : 'WITHDRAWN') }}
                                 </span>
                             @else
                                 <span class="text-xs text-muted">Not generated</span>
@@ -50,14 +50,6 @@
                             <x-action-menu :label="'Actions for payslip for '.$detail->employee_name_snapshot">
                                 @if ($detail->payslip?->isViewableFor($run))
                                     <x-button icon="view" variant="secondary" href="{{ route('payslips.show', $detail->payslip) }}">View</x-button>
-                                    @can('reports.generate')
-                                        @if ($detail->payslip->isPublishableFor($run))
-                                            <form method="POST" action="{{ route('payslips.publish', $detail->payslip) }}" data-submit-feedback>
-                                                @csrf
-                                                <x-button icon="send" variant="secondary" type="submit">Publish</x-button>
-                                            </form>
-                                        @endif
-                                    @endcan
                                 @endif
                             </x-action-menu>
                         </td>

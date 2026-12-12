@@ -174,7 +174,6 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
     Route::middleware('can:reports.generate')->group(function () {
         Route::post('payroll-runs/{payroll_run}/payslips/generate', [PayslipController::class, 'generate'])
             ->whereNumber('payroll_run')->name('payroll-runs.payslips.generate');
-        Route::post('payslips/{payslip}/publish', [PayslipController::class, 'publish'])->name('payslips.publish');
     });
 
     // Blockchain anchoring & verification (only a hash and metadata leave the app).

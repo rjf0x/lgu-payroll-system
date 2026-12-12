@@ -66,15 +66,16 @@ class DemoWorkflowTest extends TestCase
         $this->assertSame(PayrollRun::STATUS_FINALIZED, $run->fresh()->status);
         $this->actingAs($officer)->post(route('payroll-runs.compute', $run))->assertRedirect()->assertSessionHas('error');
         $this->get(route('payroll-runs.register', $run))->assertOk();
+        $this->actingAs($approver)->post(route('payroll-runs.anchor', $run))->assertRedirect();
+        $anchor = BlockchainAnchor::firstOrFail();
+        $this->actingAs($officer);
         $this->post(route('payroll-runs.payslips.generate', $run))->assertRedirect();
         $this->post(route('payroll-runs.payslips.generate', $run))->assertRedirect();
         $this->assertDatabaseCount('payslips', 8);
         $payslip = Payslip::firstOrFail();
-        $this->post(route('payslips.publish', $payslip))->assertRedirect();
+        $this->actingAs($approver);
         $this->get(route('payslips.show', $payslip))->assertOk();
         $this->assertSame(Payslip::STATUS_PUBLISHED, $payslip->fresh()->publication_status);
-        $this->actingAs($approver)->post(route('payroll-runs.anchor', $run))->assertRedirect();
-        $anchor = BlockchainAnchor::firstOrFail();
         $this->post(route('blockchain-anchors.verify', $anchor))->assertRedirect();
         $this->assertDatabaseHas('blockchain_verification_logs', ['anchor_id' => $anchor->getKey(), 'verification_result' => BlockchainVerificationLog::RESULT_MATCH]);
 
