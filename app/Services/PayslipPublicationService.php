@@ -12,11 +12,11 @@ class PayslipPublicationService
     /**
      * Called within the approval transition transaction, with the run already locked.
      */
-    public function withdraw(PayrollRun $run, int $userId, ?string $reason, bool $publishedOnly = false): void
+    public function withdraw(PayrollRun $run, int $userId, ?string $reason): void
     {
         $payslips = Payslip::query()
             ->whereHas('payrollDetail', fn ($query) => $query->where('payroll_run_id', $run->getKey()))
-            ->whereIn('publication_status', $publishedOnly ? [Payslip::STATUS_PUBLISHED] : [Payslip::STATUS_GENERATED, Payslip::STATUS_PUBLISHED])
+            ->where('publication_status', Payslip::STATUS_PUBLISHED)
             ->lockForUpdate()->get();
 
         foreach ($payslips as $payslip) {

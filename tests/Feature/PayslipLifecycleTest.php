@@ -32,7 +32,7 @@ class PayslipLifecycleTest extends TestCase
         return $user;
     }
 
-    private function payslip(string $runStatus = PayrollRun::STATUS_APPROVED, string $status = Payslip::STATUS_GENERATED): Payslip
+    private function payslip(string $runStatus = PayrollRun::STATUS_APPROVED, string $status = Payslip::STATUS_PUBLISHED): Payslip
     {
         $run = PayrollRun::factory()->create(['status' => $runStatus]);
         $detail = PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey()]);
@@ -45,20 +45,34 @@ class PayslipLifecycleTest extends TestCase
         ]);
     }
 
-    public function test_approved_payslips_are_printable_previews_and_cannot_be_published(): void
+    public function test_payslips_of_an_approved_run_cannot_be_viewed_or_generated(): void
     {
         $officer = $this->userWithRole();
         $payslip = $this->payslip();
 
-        $this->actingAs($officer)->get(route('payslips.show', $payslip))
-            ->assertOk()->assertSee('PREVIEW')->assertSee('45,000.00')
-            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($officer)->getJson(route('payslips.show', $payslip))->assertUnprocessable();
         $this->get(route('payroll-runs.payslips', $payslip->payrollDetail->payrollRun))
-            ->assertOk()->assertSee('PREVIEW')->assertDontSee("/payslips/{$payslip->getKey()}/publish");
+            ->assertOk()->assertSee('WITHDRAWN')->assertDontSee('PREVIEW')->assertDontSee(route('payslips.show', $payslip));
         $this->postJson(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertRedirect()->assertSessionHas('error');
 
-        $this->assertDatabaseHas('payslips', ['payslip_id' => $payslip->getKey(), 'publication_status' => 'GENERATED', 'published_at' => null]);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
+    }
+
+    public function test_the_migration_retires_preview_payslips(): void
+    {
+        $this->freezeTime();
+        $finalized = $this->payslip(PayrollRun::STATUS_FINALIZED, 'GENERATED');
+        $detail = PayrollDetail::factory()->create(['employee_number_snapshot' => 'TEST-002']);
+        $approved = $detail->payslip()->create(['payslip_number' => 'PS-APPROVED', 'generated_at' => now(), 'publication_status' => 'GENERATED']);
+        $detail->payrollRun->update(['status' => PayrollRun::STATUS_APPROVED]);
+        $migration = require glob(database_path('migrations/*_publish_preview_payslips.php'))[0];
+
+        $migration->up();
+
+        $this->assertDatabaseHas('payslips', ['payslip_id' => $finalized->getKey(), 'publication_status' => 'PUBLISHED', 'published_at' => now()->toDateTimeString()]);
+        $this->assertDatabaseHas('payslips', ['payslip_id' => $approved->getKey(), 'publication_status' => 'WITHDRAWN', 'published_at' => null]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'PAYSLIP_PUBLISHED', 'record_id' => (string) $finalized->getKey()]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'PAYSLIP_WITHDRAWN', 'record_id' => (string) $approved->getKey()]);
     }
 
     /** @return array<string, array{string}> */
@@ -82,7 +96,7 @@ class PayslipLifecycleTest extends TestCase
         $original = $payslip->fresh()->getAttributes();
 
         $this->actingAs($officer)->getJson(route('payslips.show', $payslip))->assertUnprocessable()
-            ->assertJsonPath('message', 'This payslip is withdrawn or its payroll is awaiting approval. Generate a current payslip after finalization.');
+            ->assertJsonPath('message', 'This payslip is withdrawn or its payroll is not finalized. Generate a current payslip after finalization.');
         $this->postJson(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertRedirect()->assertSessionHas('error');
         $this->get(route('payroll-runs.payslips', $payslip->payrollDetail->payrollRun))
             ->assertOk()->assertSee('WITHDRAWN')->assertDontSee(route('payslips.show', $payslip))
@@ -92,13 +106,13 @@ class PayslipLifecycleTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
     }
 
-    public function test_return_withdraws_previews_and_legacy_published_payslips_with_audit_evidence(): void
+    public function test_return_withdraws_published_payslips_with_audit_evidence(): void
     {
         $approver = $this->userWithRole(Role::APPROVER);
         $payslip = $this->payslip(PayrollRun::STATUS_APPROVED, Payslip::STATUS_PUBLISHED);
         $run = $payslip->payrollDetail->payrollRun;
         $other = PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey(), 'employee_number_snapshot' => 'TEST-002']);
-        $preview = $other->payslip()->create(['payslip_number' => 'PS-PREVIEW', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_GENERATED]);
+        $second = $other->payslip()->create(['payslip_number' => 'PS-SECOND', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_PUBLISHED]);
         $unrelated = $this->payslip(PayrollRun::STATUS_FINALIZED, Payslip::STATUS_PUBLISHED);
         $originalPublishedAt = $payslip->published_at->toDateTimeString();
 
@@ -106,7 +120,7 @@ class PayslipLifecycleTest extends TestCase
 
         $this->assertSame('RETURNED', $run->fresh()->status);
         $this->assertSame('WITHDRAWN', $payslip->fresh()->publication_status);
-        $this->assertSame('WITHDRAWN', $preview->fresh()->publication_status);
+        $this->assertSame('WITHDRAWN', $second->fresh()->publication_status);
         $this->assertSame('PUBLISHED', $unrelated->fresh()->publication_status);
         $event = AuditLog::where('action', 'PAYSLIP_WITHDRAWN')->where('record_id', (string) $payslip->getKey())->firstOrFail();
         $this->assertSame($approver->getKey(), $event->user_id);
@@ -126,7 +140,7 @@ class PayslipLifecycleTest extends TestCase
         $this->actingAs($preparer)->postJson(route('payroll-runs.return', $run), ['remarks' => 'Change payroll.'])->assertForbidden();
 
         $this->assertSame('APPROVED', $run->fresh()->status);
-        $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
+        $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_WITHDRAWN']);
     }
 
@@ -170,20 +184,12 @@ class PayslipLifecycleTest extends TestCase
         $publishedAt = $payslip->fresh()->published_at->toDateTimeString();
         $this->travel(5)->minutes();
 
-        $this->post(route('payroll-runs.payslips.generate', $run))->assertRedirect()->assertSessionHas('status', 'No new payslips to generate. Existing previews remain unpublished.');
+        $this->post(route('payroll-runs.payslips.generate', $run))->assertRedirect()->assertSessionHas('status', 'No new payslips to generate. Existing payslips are already published.');
 
         $this->assertSame($publishedAt, $payslip->fresh()->published_at->toDateTimeString());
         $this->assertSame(1, AuditLog::where('action', 'PAYSLIP_PUBLISHED')->count());
         $this->assertSame(1, AuditLog::where('action', 'PAYSLIP_GENERATED')->count());
         $this->get(route('payslips.show', $payslip))->assertOk()->assertSee('PUBLISHED')->assertDontSee('PREVIEW');
-    }
-
-    public function test_printing_an_old_published_approved_payslip_identifies_it_as_a_preview(): void
-    {
-        $officer = $this->userWithRole();
-        $payslip = $this->payslip(PayrollRun::STATUS_APPROVED, Payslip::STATUS_PUBLISHED);
-
-        $this->actingAs($officer)->get(route('payslips.show', $payslip))->assertOk()->assertSee('PREVIEW')->assertDontSee('PUBLISHED');
     }
 
     public function test_a_stale_loaded_run_cannot_bypass_publication_validation(): void
@@ -198,7 +204,7 @@ class PayslipLifecycleTest extends TestCase
             $this->fail('A stale finalized model bypassed the current run state.');
         } catch (HttpException $exception) {
             $this->assertSame(422, $exception->getStatusCode());
-            $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
+            $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         }
     }
 
@@ -238,7 +244,7 @@ class PayslipLifecycleTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('payslips.show', $payslip))->assertForbidden();
         $this->post(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertForbidden();
 
-        $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
+        $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
     }
 
@@ -257,7 +263,7 @@ class PayslipLifecycleTest extends TestCase
             $this->actingAs($approver)->post(route('payroll-runs.return', $run), ['remarks' => 'Correct payroll.'])->assertServerError();
 
             $this->assertSame('APPROVED', $run->fresh()->status);
-            $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
+            $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
             $this->assertDatabaseMissing('payroll_approvals', ['payroll_run_id' => $run->getKey(), 'action' => 'RETURNED']);
         } finally {
             AuditLog::flushEventListeners();
@@ -337,22 +343,16 @@ class PayslipLifecycleTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'PAYSLIP_WITHDRAWN', 'record_id' => (string) $payslip->getKey()]);
     }
 
-    public function test_finalization_withdraws_legacy_early_publications_without_discarding_current_previews(): void
+    public function test_finalization_withdraws_legacy_early_publications_until_they_are_regenerated(): void
     {
         $approver = $this->userWithRole(Role::APPROVER);
-        $payslip = $this->payslip(PayrollRun::STATUS_APPROVED, Payslip::STATUS_PUBLISHED);
+        $payslip = $this->payslip(PayrollRun::STATUS_APPROVED);
         $run = $payslip->payrollDetail->payrollRun;
-        $other = PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey(), 'employee_number_snapshot' => 'TEST-002']);
-        $preview = $other->payslip()->create(['payslip_number' => 'PS-PREVIEW', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_GENERATED]);
 
         $this->actingAs($approver)->post(route('payroll-runs.finalize', $run))->assertRedirect();
 
         $this->assertSame('FINALIZED', $run->fresh()->status);
         $this->assertSame('WITHDRAWN', $payslip->fresh()->publication_status);
-        $this->assertSame('GENERATED', $preview->fresh()->publication_status);
-
-        $this->post(route('payroll-runs.payslips.generate', $run))->assertRedirect();
-        $this->assertSame('GENERATED', $preview->fresh()->publication_status);
     }
 
     public function test_finalized_payslips_cannot_be_returned_for_editing(): void
@@ -383,7 +383,7 @@ class PayslipLifecycleTest extends TestCase
         $this->actingAs($approver)->post(route('payroll-runs.approve', $run))->assertRedirect();
         $this->actingAs($officer)->post(route('payroll-runs.payslips.generate', $run))->assertRedirect()->assertSessionHas('error');
         $detail = $run->details()->firstOrFail();
-        $payslip = $detail->payslip()->create(['payslip_number' => 'PS-LEGACY', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_GENERATED]);
+        $payslip = $detail->payslip()->create(['payslip_number' => 'PS-LEGACY', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_PUBLISHED]);
         $originalGeneratedAt = $payslip->generated_at->toDateTimeString();
         $this->actingAs($approver)->post(route('payroll-runs.return', $run), ['remarks' => 'Correct LBP deduction.'])->assertRedirect();
         $this->travel(5)->minutes();

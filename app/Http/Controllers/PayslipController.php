@@ -39,7 +39,7 @@ class PayslipController extends Controller
         $generated = $generation->generate($payrollRun, (int) auth()->id());
 
         return back()->with('status', $generated === 0
-            ? 'No new payslips to generate. Existing previews remain unpublished.'
+            ? 'No new payslips to generate. Existing payslips are already published.'
             : "Successfully generated and published {$generated} payslip(s).");
     }
 
@@ -50,7 +50,7 @@ class PayslipController extends Controller
         return DB::transaction(function () use ($payslip, $register, $runId): Response {
             $run = PayrollRun::query()->lockForUpdate()->findOrFail($runId);
             $payslip = Payslip::query()->lockForUpdate()->findOrFail($payslip->getKey());
-            abort_unless($payslip->isViewableFor($run), 422, 'This payslip is withdrawn or its payroll is awaiting approval. Generate a current payslip after finalization.');
+            abort_unless($payslip->isViewableFor($run), 422, 'This payslip is withdrawn or its payroll is not finalized. Generate a current payslip after finalization.');
             $payslip->load([
                 'payrollDetail.earnings',
                 'payrollDetail.deductions',
@@ -58,9 +58,8 @@ class PayslipController extends Controller
             ]);
             $run->load('payrollPeriod');
             $payslip->payrollDetail->setRelation('payrollRun', $run);
-            $isPublished = $run->status === PayrollRun::STATUS_FINALIZED && $payslip->publication_status === Payslip::STATUS_PUBLISHED;
 
-            return response()->view('payslips.show', compact('payslip', 'register', 'isPublished'))
+            return response()->view('payslips.show', compact('payslip', 'register'))
                 ->header('Cache-Control', 'private, no-store, max-age=0');
         });
     }

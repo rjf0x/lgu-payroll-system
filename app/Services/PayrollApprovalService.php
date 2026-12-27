@@ -121,7 +121,7 @@ class PayrollApprovalService
             if ($run->run_type !== 'REGULAR') {
                 $this->computation->validateForSubmission($run);
             }
-            $this->payslips->withdraw($run, (int) $user->getKey(), 'Publication before finalization requires fresh generation and publication.', publishedOnly: true);
+            $this->payslips->withdraw($run, (int) $user->getKey(), 'Publication before finalization requires fresh generation and publication.');
             $run->update([
                 'status' => PayrollRun::STATUS_FINALIZED,
                 'finalized_by' => $user->user_id,

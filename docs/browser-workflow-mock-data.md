@@ -211,7 +211,7 @@ From the payroll run:
 
 - **Register:** Review the complete payroll and save it as PDF.
 - **Summary:** Review department totals.
-- **Payslips:** Generate/view the finalized run's payslips, then publish each employee's output. Approved-run output is a preview; returning/rejecting payroll withdraws old outputs and correction requires regeneration before publication.
+- **Payslips:** Generate and view the finalized run's payslips; they are published on generation. Returning/rejecting payroll withdraws old outputs, and corrected payroll needs new payslips after finalization.
 - **Print:** Use the available print controls for the register or payslip.
 
 Check **Audit Logs** as Admin to review recorded actions.
