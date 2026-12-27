@@ -43,7 +43,7 @@ class ViewerReportAccessTest extends TestCase
     private function payslip(PayrollDetail $detail): Payslip
     {
         return $detail->payslip()->create([
-            'payslip_number' => 'PS-ACCESS-'.$detail->getKey(), 'generated_at' => now(), 'publication_status' => Payslip::STATUS_GENERATED,
+            'payslip_number' => 'PS-ACCESS-'.$detail->getKey(), 'generated_at' => now(), 'publication_status' => Payslip::STATUS_PUBLISHED,
         ]);
     }
 
@@ -284,7 +284,7 @@ class ViewerReportAccessTest extends TestCase
         $this->get(route('payroll-runs.register.download', $detail->payrollRun))->assertRedirect(route('login'));
         $this->post(route('payroll-runs.payslips.generate', $detail->payrollRun))->assertRedirect(route('login'));
 
-        $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
+        $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertDatabaseCount('generated_reports', 0);
     }
 }

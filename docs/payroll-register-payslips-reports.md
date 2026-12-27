@@ -15,7 +15,6 @@
 | Payslips list | `GET /payroll-runs/{run}/payslips` | `Payslip` |
 | Generate payslips | `POST /payroll-runs/{run}/payslips/generate` | `Payslip` |
 | Payslip view (printable) | `GET /payslips/{payslip}` | `Payslip` |
-| Publish payslip | `POST /payslips/{payslip}/publish` | `Payslip` |
 | Reports hub | `GET /reports` | `GeneratedReport` |
 | Payroll summary | `GET /payroll-runs/{run}/summary` | `PayrollDetail` |
 
@@ -42,12 +41,12 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
 
 ## 3. Payslips
 
-- **Generated only for `APPROVED` or `FINALIZED` runs.** Generation creates one `Payslip`
-  per detail that lacks one (`GENERATED` status), numbered
-  `PS-<YYYYMM>-<employee_number>`.
+- **Generated only for `FINALIZED` runs.** Generation creates one `Payslip` per detail that
+  lacks one (or regenerates a withdrawn one), numbered `PS-<YYYYMM>-<employee_number>`,
+  and publishes it immediately (`publication_status = PUBLISHED`, `published_at`).
 - The **payslip view** is a printable document (separate `layouts/print`) showing earnings,
   deductions, NTHP, LBP, net pay, and employer contributions.
-- **Publish** sets `publication_status = PUBLISHED` and `published_at`.
+- Returning or rejecting payroll sets `publication_status = WITHDRAWN`.
 
 ---
 
@@ -66,11 +65,11 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
 |---|---|
 | View register, payslips, reports, summary | `payroll.view` |
 | Download register PDF | `reports.export` |
-| Generate/publish payslips | `reports.generate` |
+| Generate payslips (published on generation) | `reports.generate` |
 
 The default Viewer receives `payroll.view` and `reports.export`, allowing existing
 report/payslip reads and the register PDF.
-Payslip generation/publication requires `reports.generate`, which the default Viewer
+Payslip generation requires `reports.generate`, which the default Viewer
 does not receive.
 
 ---
@@ -89,5 +88,5 @@ does not receive.
 
 - Register renders employee rows.
 - Payslips cannot be generated for a draft run.
-- Payslips generate for an approved run, the payslip renders, and publish sets `PUBLISHED`.
+- Payslips generate for a finalized run, are published immediately, and render.
 - A user without `payroll.view` cannot open the register.

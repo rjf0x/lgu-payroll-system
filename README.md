@@ -135,9 +135,9 @@ The target starts the web, database and application services at boot. Systemd re
 
 Payroll registers download as PDF (`barryvdh/laravel-dompdf`); each download is recorded. Historical registers use saved component identities, labels and amounts, with reconciliation information for legacy differences. Department summaries and payslips have browser-print layouts; the wide register uses long bond (8.5 × 13 in) landscape paper.
 
-`QUEUE_PAYSLIP_GENERATION=true` queues payslip generation on `reports`; false retains synchronous behavior for local demonstrations. The endpoint confirms dispatch, and users refresh to see generated payslips. Jobs recheck the requester's active status/permission and the run state, and generation is idempotent under a run lock. Generation never publishes payslips automatically.
+`QUEUE_PAYSLIP_GENERATION=true` queues payslip generation on `reports`; false retains synchronous behavior for local demonstrations. The endpoint confirms dispatch, and users refresh to see generated payslips. Jobs recheck the requester's active status/permission and the run state, and generation is idempotent under a run lock. Generating a payslip publishes it immediately.
 
-Approved-run payslips are previews. Publication requires a finalized run; returning or rejecting payroll withdraws existing outputs. After correction and fresh approval, regenerate payslips before publishing. Viewer can read/export authorized outputs; generation/publication require the separate writer grant.
+Payslips can be generated and viewed only for a finalized run; returning or rejecting payroll withdraws existing outputs. After correction, fresh approval and finalization, generate the payslips again. Viewer can read/export authorized outputs; generation requires the separate writer grant.
 
 ```bash
 php artisan queue:work database --queue=reports,default --sleep=3 --tries=3 --timeout=60 --max-time=3600

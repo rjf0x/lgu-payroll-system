@@ -109,7 +109,7 @@ class HistoricalPayrollRegisterTest extends TestCase
         $detail->earnings()->create(['earning_type_id' => $earning->getKey(), 'earning_name_snapshot' => 'Historical label unavailable', 'amount' => 0, 'is_taxable' => false]);
         $deductionLine = $detail->deductions()->create(['deduction_type_id' => $deduction->getKey(), 'deduction_name_snapshot' => '  ', 'amount' => 5.67]);
         $detail->employerContributions()->create(['contribution_rate_id' => $rate->getKey(), 'contribution_type_snapshot' => '', 'amount' => 8.90]);
-        $payslip = Payslip::create(['payroll_detail_id' => $detail->getKey(), 'payslip_number' => 'Historical-001', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_GENERATED]);
+        $payslip = Payslip::create(['payroll_detail_id' => $detail->getKey(), 'payslip_number' => 'Historical-001', 'generated_at' => now(), 'publication_status' => Payslip::STATUS_PUBLISHED]);
         $earningLabel = 'Earning #'.$earning->getKey().' (historical label unavailable)';
         $deductionLabel = 'Deduction #'.$deduction->getKey().' (historical label unavailable)';
         $employerLabel = 'Employer rate #'.$rate->getKey().' (historical label unavailable)';

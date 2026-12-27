@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-muted">Generation publishes payslips immediately after payroll is finalized. Existing previews stay unpublished pending review.</p>
+        <p class="text-sm text-muted">Generation publishes payslips immediately after payroll is finalized.</p>
         <div class="flex flex-wrap gap-3">
             <x-button icon="back" variant="secondary" href="{{ route('payroll-runs.show', $run) }}">Back to run</x-button>
             @can('reports.generate')
@@ -32,15 +32,15 @@
             </thead>
             <tbody>
                 @foreach ($run->details as $detail)
-                    @php($isPublished = $run->status === \App\Models\PayrollRun::STATUS_FINALIZED && $detail->payslip?->publication_status === \App\Models\Payslip::STATUS_PUBLISHED)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $detail->employee_name_snapshot }}</td>
                         <td class="px-4 py-3 font-mono text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
                         <td class="px-4 py-3 font-mono text-xs">{{ $detail->payslip?->payslip_number ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
                             @if ($detail->payslip)
+                                @php($isPublished = $detail->payslip->isViewableFor($run))
                                 <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $isPublished ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning-ink' }}">
-                                    {{ $isPublished ? 'PUBLISHED' : ($detail->payslip->isViewableFor($run) ? 'PREVIEW' : 'WITHDRAWN') }}
+                                    {{ $isPublished ? 'PUBLISHED' : 'WITHDRAWN' }}
                                 </span>
                             @else
                                 <span class="text-xs text-muted">Not generated</span>
