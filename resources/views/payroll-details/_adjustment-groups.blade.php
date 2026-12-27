@@ -15,8 +15,8 @@
             };
         @endphp
         <fieldset data-payroll-category class="min-w-0">
-            <legend class="w-full border-b border-slate-200 pb-1 text-xs font-semibold text-muted">{{ $categoryLabel }}</legend>
-            <div class="divide-y divide-slate-100">
+            <legend class="w-full border-b border-line pb-1 text-xs font-semibold text-muted">{{ $categoryLabel }}</legend>
+            <div class="divide-y divide-line">
                 @foreach ($categoryEntries as $entry)
                     <div data-payroll-entry data-search-text="{{ $entry['label'].' '.$categoryLabel.' '.$entry['hint'] }}" class="flex items-start justify-between gap-3 py-1.5">
                         <label for="{{ $entry['id'] }}" class="flex min-h-9 min-w-0 flex-1 flex-col justify-center break-words text-sm text-ink">

@@ -4,7 +4,7 @@
 @section('heading', 'New Payroll Run')
 
 @section('content')
-    <form method="POST" action="{{ route('payroll-runs.store') }}" class="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm" data-submit-feedback>
+    <form method="POST" action="{{ route('payroll-runs.store') }}" class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm" data-submit-feedback>
         @csrf
 
         <x-form.select
@@ -26,7 +26,7 @@
         <x-form.select name="replaces_payroll_run_id" label="Replace a returned or rejected regular run (optional)" placeholder="No replacement" :options="$replacements->mapWithKeys(fn ($run) => [$run->getKey() => 'Run #'.$run->getKey().' / '.$run->payrollPeriod->period_name.' / '.$run->status])" />
         <x-form.textarea name="replacement_reason" label="Replacement justification" maxlength="2000" hint="Required for a replacement in the same period. The returned or rejected run is retained as cancelled and the replacement needs fresh approval." />
 
-        <p class="text-xs text-slate-500">Regular runs use approved payroll inputs. Non-regular runs require explicit amounts, entitlement references, coverage, and confirmed accounting treatment before submission.</p>
+        <p class="text-xs text-muted">Regular runs use approved payroll inputs. Non-regular runs require explicit amounts, entitlement references, coverage, and confirmed accounting treatment before submission.</p>
 
         <div class="flex flex-wrap gap-3">
             <x-button icon="add" variant="primary" type="submit">Create run</x-button>

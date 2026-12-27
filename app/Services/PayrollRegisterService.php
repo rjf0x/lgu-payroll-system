@@ -26,6 +26,25 @@ class PayrollRegisterService
         return $snapshot.' ['.$kind.' #'.$identifier.']';
     }
 
+    /**
+     * Register headings for paper: the component identifier is only needed when two columns
+     * would otherwise share a name.
+     *
+     * @param  array<int, string>  $headers
+     * @return array<int, array{name: string, identifier: string, showsIdentifier: bool}>
+     */
+    public function headings(array $headers): array
+    {
+        $names = preg_replace('/ \[(?:Earning|Deduction|Employer rate) #\d+\]$/', '', $headers);
+        $nameCounts = array_count_values($names);
+
+        return array_map(fn (string $header, string $name): array => [
+            'name' => $name,
+            'identifier' => substr($header, strlen($name)),
+            'showsIdentifier' => $nameCounts[$name] > 1,
+        ], $headers, $names);
+    }
+
     /** Same identifiers with different saved descriptions remain separate columns. */
     public function key(PayrollEarning|PayrollDeduction|PayrollEmployerContribution $line): string
     {
@@ -36,7 +55,7 @@ class PayrollRegisterService
      * Columns follow the first persisted line-item order within each component section.
      * Totals always come from saved details; discrepancies are reported, never repaired.
      *
-     * @return array{headers: list<string>, column_keys: list<string>, rows: list<list<mixed>>, totals: list<mixed>, reportNotes: string}
+     * @return array{headers: list<string>, rows: list<list<mixed>>, totals: list<mixed>, reportNotes: string}
      */
     public function build(PayrollRun $run): array
     {
@@ -103,7 +122,7 @@ class PayrollRegisterService
             return $values;
         }, $rows);
 
-        return ['headers' => array_values($headers), 'column_keys' => array_keys($headers), 'rows' => $values, 'totals' => $totals, 'reportNotes' => self::NOTES];
+        return ['headers' => array_values($headers), 'rows' => $values, 'totals' => $totals, 'reportNotes' => self::NOTES];
     }
 
     /** @return array{string, int, ?string} */

@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">The LGU-adopted salary schedules and their effective periods.</p>
+        <p class="text-sm text-muted">The LGU-adopted salary schedules and their effective periods.</p>
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('salary-schedules.create') }}">
                 Add Schedule
@@ -16,7 +16,7 @@
     <div class="min-w-0">
         <x-results :items="$schedules" />
         <x-table label="Salary Schedules records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Schedule</th>
                     <th scope="col" class="px-4 py-3 text-left">Effective From</th>
@@ -35,8 +35,8 @@
                             </a>
                             <div class="ui-table-secondary">{{ $schedule->reference_document }}</div>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">{{ $schedule->effective_from?->format('M d, Y') }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $schedule->effective_to?->format('M d, Y') ?? '—' }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $schedule->effective_from?->format('M d, Y') }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $schedule->effective_to?->format('M d, Y') ?? '—' }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $schedule->grade_steps_count }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$schedule->status" /></td>
                         <td class="px-4 py-3 text-right ui-table-actions">
@@ -49,7 +49,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No salary schedules.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No salary schedules.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

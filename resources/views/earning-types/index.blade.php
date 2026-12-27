@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">Allowance and earning definitions used by payroll.</p>
+        <p class="text-sm text-muted">Allowance and earning definitions used by payroll.</p>
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('earning-types.create') }}">Add Earning Type</x-button>
         @endcan
@@ -14,7 +14,7 @@
     <div class="min-w-0">
         <x-results :items="$earningTypes" />
         <x-table label="Earning Types records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Name</th>
                     <th scope="col" class="px-4 py-3 text-left">Category</th>
@@ -29,8 +29,8 @@
                 @forelse ($earningTypes as $earningType)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $earningType->earning_name }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $earningType->earning_category }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $earningType->computation_type }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $earningType->earning_category }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $earningType->computation_type }}</td>
                         <td class="px-4 py-3">{{ $earningType->is_taxable ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3">{{ $earningType->is_recurring ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$earningType->status" /></td>
@@ -43,7 +43,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No earning types.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No earning types.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

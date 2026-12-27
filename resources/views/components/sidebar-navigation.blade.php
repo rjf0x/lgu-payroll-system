@@ -8,7 +8,7 @@
 
 <nav id="navigation-links" aria-label="Main navigation" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 text-sm">
     <div data-navigation-section>
-        <p class="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-widest text-blue-200">Workspace</p>
+        <p class="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-widest text-on-navy">Workspace</p>
         <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="Dashboard">Dashboard</x-nav-link>
     @can('payroll.view')
         <x-nav-group label="Payroll" :active="request()->routeIs('payroll-*', 'payslips.*', 'reports.*', 'blockchain*')">
@@ -29,7 +29,7 @@
     </div>
     @can('employees.view')
         <div class="mt-4" data-navigation-section>
-            <p class="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-widest text-blue-200">Records &amp; setup</p>
+            <p class="px-3 pb-2 pt-3 text-xs font-semibold uppercase tracking-widest text-on-navy">Records &amp; setup</p>
     @can('employees.view')
         <x-nav-group label="Organization" :active="request()->routeIs('departments.*', 'positions.*', 'employees.*', 'employment-records.*')">
             <x-nav-link :href="route('departments.index')" :active="request()->routeIs('departments.*')">Departments</x-nav-link>
@@ -77,5 +77,5 @@
             </x-nav-group>
         </div>
     @endcanany
-    <p id="navigation-no-results" hidden class="px-3 py-6 text-sm leading-6 text-brand-on-dark">No sections found. Try another keyword.</p>
+    <p id="navigation-no-results" hidden class="px-3 py-6 text-sm leading-6 text-on-navy">No sections found. Try another keyword.</p>
 </nav>

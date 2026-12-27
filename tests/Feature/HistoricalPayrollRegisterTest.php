@@ -11,19 +11,18 @@ use App\Models\Payslip;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
-use DOMDocument;
-use DOMXPath;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
-use ZipArchive;
 
 class HistoricalPayrollRegisterTest extends TestCase
 {
     use RefreshDatabase;
 
     #[DataProvider('configurationChanges')]
-    public function test_saved_register_and_export_survive_configuration_changes(string $status): void
+    public function test_saved_register_survives_configuration_changes(string $status): void
     {
         $this->actingAs($this->officer());
         $run = PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED]);
@@ -39,7 +38,6 @@ class HistoricalPayrollRegisterTest extends TestCase
         $detail->deductions()->create(['deduction_type_id' => $deduction->getKey(), 'deduction_name_snapshot' => 'Original loan', 'amount' => 30.15]);
         $detail->employerContributions()->create(['contribution_rate_id' => $rate->getKey(), 'contribution_type_snapshot' => 'Original employer contribution', 'amount' => 40.25]);
         $before = $this->get(route('payroll-runs.register', $run))->assertOk();
-        $sheetBefore = $this->spreadsheet($run);
         $detailBefore = $detail->fresh()->getAttributes();
         $linesBefore = [$detail->earnings()->get()->toArray(), $detail->deductions()->get()->toArray(), $detail->employerContributions()->get()->toArray()];
 
@@ -57,11 +55,7 @@ class HistoricalPayrollRegisterTest extends TestCase
         foreach (['headers', 'rows', 'totals'] as $key) {
             $this->assertSame($before->viewData($key), $after->viewData($key));
         }
-        $sheetAfter = $this->spreadsheet($run);
-        $this->assertSame($sheetBefore, $sheetAfter);
-        $this->assertSame($after->viewData('headers'), $sheetAfter[0]);
-        $this->assertSame($expected, array_slice($sheetAfter[1], 4));
-        $this->assertSame($expected, array_slice($sheetAfter[2], 4));
+        $this->assertSame($expected, array_slice($after->viewData('totals'), 4));
         $this->assertSame($detailBefore, $detail->fresh()->getAttributes());
         $this->assertSame($linesBefore, [$detail->earnings()->get()->toArray(), $detail->deductions()->get()->toArray(), $detail->employerContributions()->get()->toArray()]);
     }
@@ -99,14 +93,11 @@ class HistoricalPayrollRegisterTest extends TestCase
             'Allowance [Earning #'.$first->getKey().']', 'Allowance [Earning #'.$second->getKey().']', 'ALLOWANCE [Earning #'.$first->getKey().']',
         ], array_slice($headers, 5, 3));
         $this->assertSame([1000.0, 30.03, 30.03, 40.04, 100.1, 1100.1, 10.01, 20.02, 30.03, 60.06, 1040.04, 0.0, 1040.04, 7.77, 8.88], array_slice($response->viewData('rows')[0], 4));
-        $sheet = $this->spreadsheet($detail->payrollRun);
-        $this->assertSame($headers, $sheet[0]);
-        $this->assertSame($response->viewData('rows')[0], $sheet[1]);
         $report = $this->get(route('reports.deductions', $detail->payrollRun))->assertOk()->assertSee('Loan')->assertSee('Total Compensation');
         $this->assertSame(40.04, $report->viewData('groups')[$loan->getKey()]['total']);
     }
 
-    public function test_missing_snapshots_use_identifiers_across_register_export_payslip_and_deduction_report(): void
+    public function test_missing_snapshots_use_identifiers_across_register_payslip_and_deduction_report(): void
     {
         $this->actingAs($this->officer());
         $detail = PayrollDetail::factory()->create(['payroll_run_id' => PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED])->getKey()]);
@@ -125,11 +116,8 @@ class HistoricalPayrollRegisterTest extends TestCase
 
         $response = $this->get(route('payroll-runs.register', $detail->payrollRun))->assertOk()
             ->assertSee($earningLabel)->assertSee($deductionLabel)->assertSee($employerLabel)->assertDontSee('Current earning');
-        $sheet = $this->spreadsheet($detail->payrollRun);
-        $this->assertSame(13.45, $sheet[1][5]);
-        $this->assertSame(count($sheet[0]), count(array_unique($sheet[0])));
-        $this->assertSame($response->viewData('headers'), $sheet[0]);
-        $this->assertSame($response->viewData('rows')[0], $sheet[1]);
+        $this->assertSame(13.45, $response->viewData('rows')[0][5]);
+        $this->assertSame(count($response->viewData('headers')), count(array_unique($response->viewData('headers'))));
         $this->get(route('payslips.show', $payslip))->assertOk()->assertSee($earningLabel)->assertSee($deductionLabel)->assertSee($employerLabel)->assertDontSee('not historical');
         $this->get(route('reports.deductions', $detail->payrollRun))->assertOk()->assertSee($deductionLabel)->assertDontSee('not historical');
         $this->assertSame('', $earningLine->fresh()->earning_name_snapshot);
@@ -148,42 +136,33 @@ class HistoricalPayrollRegisterTest extends TestCase
         $response = $this->get(route('payroll-runs.register', $run))->assertOk()->assertSee('reconciliation difference');
         $this->assertSame([125.0, 5.0, 25.0, -5.0, -5.0], array_slice($response->viewData('rows')[0], -5));
         $this->assertSame(0.0, array_slice($response->viewData('totals'), -1)[0]);
-        $sheet = $this->spreadsheet($run);
-        $this->assertSame($response->viewData('headers'), $sheet[0]);
-        $this->assertSame($response->viewData('rows')[0], $sheet[1]);
         $this->assertSame($before, $detail->fresh()->getAttributes());
     }
 
-    public function test_snapshot_text_is_escaped_in_html_and_stored_as_text_in_excel(): void
+    public function test_snapshot_text_is_escaped_in_html(): void
     {
         $this->actingAs($this->officer());
         $run = PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED]);
         $detail = PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey()]);
         $type = EarningType::factory()->create();
         $detail->earnings()->create(['earning_type_id' => $type->getKey(), 'earning_name_snapshot' => '<script>alert(1)</script>', 'amount' => 0, 'is_taxable' => false]);
-        $detail->earnings()->create(['earning_type_id' => $type->getKey(), 'earning_name_snapshot' => '=1+1', 'amount' => 0, 'is_taxable' => false]);
 
-        $response = $this->get(route('payroll-runs.register', $run))->assertOk()
+        $this->get(route('payroll-runs.register', $run))->assertOk()
             ->assertSee('<script>alert(1)</script>')->assertDontSee('<script>alert(1)</script>', false);
-        $sheet = $this->spreadsheet($run);
-        $this->assertSame($response->viewData('headers'), $sheet[0]);
-        $this->assertSame('=1+1 [Earning #'.$type->getKey().']', $sheet[0][6]);
     }
 
-    public function test_empty_finalized_export_has_only_report_columns_and_zero_totals(): void
+    public function test_empty_finalized_register_has_only_report_columns_and_zero_totals(): void
     {
         $this->actingAs($this->officer());
         EarningType::factory()->create(['earning_name' => 'Unrelated earning']);
         $run = PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED]);
 
         $response = $this->get(route('payroll-runs.register', $run))->assertOk()->assertDontSee('Unrelated earning');
-        $sheet = $this->spreadsheet($run);
-        $this->assertCount(2, $sheet);
-        $this->assertSame($response->viewData('headers'), $sheet[0]);
-        $this->assertSame(array_fill(0, 7, 0.0), array_slice($sheet[1], 4));
+        $this->assertSame([], $response->viewData('rows'));
+        $this->assertSame(array_fill(0, 7, 0.0), array_slice($response->viewData('totals'), 4));
     }
 
-    public function test_finalized_export_expands_columns_and_rows_and_totals_each_saved_component(): void
+    public function test_finalized_register_expands_columns_and_rows_and_totals_each_saved_component(): void
     {
         $this->actingAs($this->officer());
         $run = PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED]);
@@ -194,13 +173,19 @@ class HistoricalPayrollRegisterTest extends TestCase
         }
 
         $response = $this->get(route('payroll-runs.register', $run))->assertOk();
-        $sheet = $this->spreadsheet($run);
-        $this->assertCount(56, $sheet[0]);
-        $this->assertCount(14, $sheet);
-        $this->assertSame($response->viewData('rows')[0], $sheet[1]);
-        $this->assertSame($response->viewData('rows')[11], $sheet[12]);
-        $this->assertSame(540045.0, $sheet[13][55]);
-        $this->assertSame(array_fill(0, 45, 1.0), array_slice($sheet[13], 5, 45));
+        $this->assertCount(56, $response->viewData('headers'));
+        $this->assertCount(12, $response->viewData('rows'));
+        $this->assertSame(540045.0, $response->viewData('totals')[55]);
+        $this->assertSame(array_fill(0, 45, 1.0), array_slice($response->viewData('totals'), 5, 45));
+
+        $fontSize = null;
+        View::composer('payroll-runs.register-pdf', function (ViewContract $view) use (&$fontSize): void {
+            $fontSize = $view->getData()['fontSize'];
+        });
+        $pdf = $this->get(route('payroll-runs.register.download', $run))->assertOk()->streamedContent();
+
+        $this->assertMatchesRegularExpression('/\/MediaBox \[0\.000 0\.000 936\.000 612\.000\]/', $pdf, 'Long bond paper, landscape.');
+        $this->assertLessThan(4.0, $fontSize, 'A 56-column register only fits long bond with smaller text.');
     }
 
     private function officer(): User
@@ -210,46 +195,5 @@ class HistoricalPayrollRegisterTest extends TestCase
         $user->roles()->attach(Role::where('role_name', Role::PAYROLL_OFFICER)->value('role_id'), ['assigned_at' => now()]);
 
         return $user;
-    }
-
-    /** @return list<list<string|float>> */
-    private function spreadsheet(PayrollRun $run): array
-    {
-        $response = $this->get(route('payroll-runs.register.export', $run))->assertOk();
-        $path = tempnam(sys_get_temp_dir(), 'historical-payroll-');
-        file_put_contents($path, $response->streamedContent());
-        $archive = new ZipArchive;
-        try {
-            $this->assertTrue($archive->open($path, ZipArchive::CHECKCONS) === true);
-            $document = new DOMDocument;
-            $this->assertTrue($document->loadXML($archive->getFromName('xl/worksheets/sheet1.xml')));
-            $xpath = new DOMXPath($document);
-            $xpath->registerNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-            $this->assertSame(0, $xpath->query('//s:f')->length);
-            $this->assertSame('landscape', $xpath->evaluate('string(//s:pageSetup/@orientation)'));
-            $lastColumn = preg_replace('/\d+/', '', $xpath->evaluate('string((//s:row[@r="3"]/s:c)[last()]/@r)'));
-            $lastRow = $xpath->evaluate('string((//s:sheetData/s:row)[last()]/@r)');
-            $this->assertSame('A1:'.$lastColumn.$lastRow, $xpath->evaluate('string(//s:dimension/@ref)'));
-            $workbook = new DOMDocument;
-            $workbook->loadXML($archive->getFromName('xl/workbook.xml'));
-            $workbookPath = new DOMXPath($workbook);
-            $workbookPath->registerNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-            $this->assertSame('Payroll!$B$1:$'.$lastColumn.'$'.$lastRow, $workbookPath->evaluate('string(//s:definedName[@name="_xlnm.Print_Area"])'));
-            $rows = [];
-            foreach ($xpath->query('//s:sheetData/s:row[@r >= 3]') as $row) {
-                $values = [];
-                foreach ($xpath->query('s:c', $row) as $cell) {
-                    $values[] = $cell->getAttribute('t') === 'inlineStr'
-                        ? $xpath->evaluate('string(s:is/s:t)', $cell)
-                        : (float) $xpath->evaluate('string(s:v)', $cell);
-                }
-                $rows[] = $values;
-            }
-
-            return $rows;
-        } finally {
-            $archive->close();
-            unlink($path);
-        }
     }
 }

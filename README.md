@@ -105,7 +105,7 @@ The production template is `.env.production.example`. It is an example, not a co
 6. Remove the INITIAL_ADMIN_PASSWORD secret after bootstrap and rebuild configuration caches. Configure organization identity and authorized staff through the interface. Import only client-approved reference data and payroll policies.
 7. Enable and configure the versioned payroll registry, organization namespace, pinned chain/genesis/contract/code/signer identity, authenticated bridge, worker and scheduler as described in the blockchain guide. Keep signing keys in managed infrastructure. The legacy Besu driver verifies historical proofs and cannot submit new ones; production preflight requires the supported registry transport. The local four-container stack and raw development key are not a production deployment design. Restrict RPC/signing access and verify registration/confirmation/integrity in staging.
 8. Install the Ubuntu services below, then warm caches with `php artisan optimize --no-interaction`. Run `php artisan deployment:check --production --no-interaction`. Resolve every failure; the final message also identifies manual checks the command cannot prove.
-9. Verify login for each role, inactive-account rejection, independent payroll approval, an authorized report export, printable payslips, worker health, HTTPS redirects/cookies, and Besu evidence. Approve the release only after the backup restore drill and client payroll-policy acceptance. No external deployment is performed by this repository's release builder.
+9. Verify login for each role, inactive-account rejection, independent payroll approval, a payroll register PDF download, printable payslips, worker health, HTTPS redirects/cookies, and Besu evidence. Approve the release only after the backup restore drill and client payroll-policy acceptance. No external deployment is performed by this repository's release builder.
 
 The supplied preflight checks the repository's database-backed deployment baseline. A different session/cache/queue architecture needs a corresponding reviewed configuration rather than treating the command as a universal hosting validator.
 
@@ -133,7 +133,7 @@ The target starts the web, database and application services at boot. Systemd re
 
 ## Reports and background workers
 
-Payroll registers export XLSX using the bundled spreadsheet template. User-entered labels are written as text cells. Historical registers use saved component identities, labels and amounts, with reconciliation information for legacy differences. Export history records the request and scope; it is not an immutable archive of the downloaded file. Department summaries and payslips have browser-print layouts; the wide register requests A3 landscape paper.
+Payroll registers download as PDF (`barryvdh/laravel-dompdf`); each download is recorded. Historical registers use saved component identities, labels and amounts, with reconciliation information for legacy differences. Department summaries and payslips have browser-print layouts; the wide register uses long bond (8.5 × 13 in) landscape paper.
 
 `QUEUE_PAYSLIP_GENERATION=true` queues payslip generation on `reports`; false retains synchronous behavior for local demonstrations. The endpoint confirms dispatch, and users refresh to see generated payslips. Jobs recheck the requester's active status/permission and the run state, and generation is idempotent under a run lock. Generation never publishes payslips automatically.
 
@@ -168,7 +168,7 @@ php artisan deployment:check --demo --no-interaction
 
 The demo checks enforce debug suppression and compatible session settings in addition to the existing local checks. They do not certify a browser session, operational readiness or a payroll proof. Production checks remain separate and cannot be bypassed with `--demo`. Rehearse a benign validation error, forbidden/missing-page response and session behavior on fictional data before sharing the screen; detailed failures remain in server-side logs rather than the shared response.
 
-Show the Viewer reports workspace, Officer computation/submission, independent Approver review/finalization, register/XLSX and the generation/publication lifecycle. Show Admin audit/settings and user assignment to predefined roles. Role definitions/grants are maintained in repository code; the seeded `roles.manage` permission has no role/permission editor.
+Show the Viewer reports workspace, Officer computation/submission, independent Approver review/finalization, register PDF download and the generation/publication lifecycle. Show Admin audit/settings and user assignment to predefined roles. Role definitions/grants are maintained in repository code; the seeded `roles.manage` permission has no role/permission editor.
 
 For network integrity, show the versioned registration's actual status and a fresh verification result. Claim live proof only with actual CONFIRMED registration and fresh MATCH. QUEUED/RECONCILING, an unavailable check, local simulation and the **Node connected** header badge describe different states and do not establish that proof. Preserve the local journal and original target identity when recovering an uncertain submission. The isolated tests demonstrate MISMATCH without changing real payroll; live-network and human browser acceptance remain separately recorded gates.
 

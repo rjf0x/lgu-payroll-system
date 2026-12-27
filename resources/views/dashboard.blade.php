@@ -7,7 +7,7 @@
         <p class="ui-eyebrow">Operations overview</p>
         <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 id="dashboard-welcome-heading" class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Welcome, {{ auth()->user()->username }}</h2>
+                <h2 id="dashboard-welcome-heading" class="text-2xl font-semibold tracking-tight text-navy sm:text-3xl">Welcome, {{ auth()->user()->username }}</h2>
                 <p class="mt-2 max-w-2xl text-base leading-7 text-muted">
             @switch($dashboardRole)
                 @case('Admin') Manage system access, configuration, and records oversight. @break
@@ -18,8 +18,7 @@
             @endswitch
                 </p>
             </div>
-            <span class="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800">
-                <span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span class="inline-flex items-center gap-2 rounded-full border border-gold bg-gold-soft px-3 py-1.5 text-xs font-semibold text-navy-deep">
                 {{ $dashboardRole ?? 'Account' }} workspace
             </span>
         </div>
@@ -82,7 +81,7 @@
             </div>
             <div class="grid auto-rows-fr gap-5 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($nextActions as $action)
-                    <x-card :class="'dashboard-action-card flex h-full flex-col items-start border-t-4 '.($action['title'] === 'Payroll preparation' ? 'border-t-brand ring-1 ring-brand-border' : 'border-t-slate-200')">
+                    <x-card :class="'dashboard-action-card flex h-full flex-col items-start border-t-4 '.($action['title'] === 'Payroll preparation' ? 'border-t-gold' : 'border-t-line')">
                         <div class="mb-4 flex items-center gap-3">
                             <span class="ui-icon-tile">
                                 <x-nav-icon :name="[
@@ -206,8 +205,8 @@
         </section>
     @endif
     @can('payroll.view')
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/60 p-5 sm:p-6">
+        <section class="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-canvas/60 p-5 sm:p-6">
                 <div>
                     <p class="ui-eyebrow">Recent activity</p>
                     <h2 class="ui-section-heading">{{ $dashboardRole === 'Approver' ? 'Payroll awaiting your review' : ($dashboardRole === 'Viewer' ? 'Finalized payroll records' : 'Recent payroll runs') }}</h2>
@@ -216,7 +215,7 @@
                 <x-button icon="view" :href="route('payroll-runs.index')">View All Payroll Runs</x-button>
             </div>
             <x-table label="Dashboard payroll runs" class="rounded-none border-x-0 border-b-0 shadow-none">
-                    <thead class="border-y border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead class="border-y border-line bg-canvas text-xs uppercase text-muted">
                         <tr>
                             <th scope="col" class="px-4 py-3 ui-table-primary">Coverage period</th>
                             <th scope="col" class="px-4 py-3 text-left">Run number</th>
@@ -248,7 +247,7 @@
                     </tbody>
             </x-table>
             @if ($runs->isNotEmpty())
-                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-sm text-muted">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-muted">
                     <p>Showing {{ $runs->count() }} latest {{ $runs->count() === 1 ? 'run' : 'runs' }}.</p>
                     <x-button icon="list" :href="route('payroll-runs.index')" class="ui-button-compact">Browse older payroll records &rarr;</x-button>
                 </div>

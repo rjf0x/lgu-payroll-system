@@ -209,7 +209,7 @@ To test corrections before approval, enter a reason such as “Please confirm Ma
 
 From the payroll run:
 
-- **Register:** Review the complete payroll and export XLSX.
+- **Register:** Review the complete payroll and save it as PDF.
 - **Summary:** Review department totals.
 - **Payslips:** Generate/view the finalized run's payslips, then publish each employee's output. Approved-run output is a preview; returning/rejecting payroll withdraws old outputs and correction requires regeneration before publication.
 - **Print:** Use the available print controls for the register or payslip.

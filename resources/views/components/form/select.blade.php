@@ -17,8 +17,8 @@
 
 <div class="min-w-0">
     @if ($label)
-        <label for="{{ $fieldId }}" class="mb-1.5 block text-sm font-semibold text-slate-700">
-            {{ $label }}@if ($required)<span class="text-rose-700" aria-hidden="true"> *</span><span class="sr-only"> (required)</span>@endif
+        <label for="{{ $fieldId }}" class="mb-1.5 block text-sm font-semibold text-ink">
+            {{ $label }}@if ($required)<span class="text-danger-ink" aria-hidden="true"> *</span><span class="sr-only"> (required)</span>@endif
         </label>
     @endif
 

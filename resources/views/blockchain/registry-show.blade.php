@@ -73,7 +73,7 @@
                         <td class="min-w-0">
                             <p>{{ $check->remarks }}</p>
                             <details class="ui-table-secondary">
-                                <summary class="cursor-pointer rounded-md py-1 font-semibold hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2">Compare recorded hashes</summary>
+                                <summary class="cursor-pointer rounded-md py-1 font-semibold hover:bg-panel-hover focus-visible:outline-2 focus-visible:outline-offset-2">Compare recorded hashes</summary>
                                 <dl class="mt-2 space-y-2 text-xs">
                                     <div><dt class="font-semibold">Blockchain</dt><dd class="font-mono wrap-anywhere">{{ $check->stored_hash ?? 'Unavailable' }}</dd></div>
                                     <div><dt class="font-semibold">Current payroll</dt><dd class="font-mono wrap-anywhere">{{ $check->calculated_hash ?? 'Not calculated' }}</dd></div>

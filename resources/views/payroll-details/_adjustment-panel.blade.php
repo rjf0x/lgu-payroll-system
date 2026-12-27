@@ -51,8 +51,8 @@
         @endif
 
         @if ($additionalEntries->isNotEmpty())
-            <details data-payroll-additional data-payroll-entry-section @if ($configuredEntries->isEmpty()) open @endif class="group rounded-lg border border-slate-200">
-                <summary class="flex min-h-10 items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-brand-ink">
+            <details data-payroll-additional data-payroll-entry-section @if ($configuredEntries->isEmpty()) open @endif class="group rounded-lg border border-line">
+                <summary class="flex min-h-10 items-center gap-2 rounded-lg bg-canvas px-3 py-2 text-sm font-semibold text-navy">
                     <svg class="h-3.5 w-3.5 shrink-0 group-open:rotate-90" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
                     Additional {{ $section }} <span class="text-xs font-normal text-muted">({{ $additionalEntries->count() }})</span>
                 </summary>
@@ -62,7 +62,7 @@
             </details>
         @endif
 
-        <p data-payroll-no-results hidden class="rounded-lg bg-slate-50 px-3 py-4 text-sm text-muted">No matching {{ $section }}. Try another name or category, or clear the search.</p>
+        <p data-payroll-no-results hidden class="rounded-lg bg-canvas px-3 py-4 text-sm text-muted">No matching {{ $section }}. Try another name or category, or clear the search.</p>
         @if ($entries->isEmpty())
             <p class="text-sm text-muted">No active {{ $section }} are available.</p>
         @endif

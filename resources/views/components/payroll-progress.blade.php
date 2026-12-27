@@ -25,7 +25,7 @@
 <x-card heading="Payroll progress">
     <ol class="mb-4 grid grid-cols-2 gap-3 text-sm lg:grid-cols-4" aria-label="Payroll stages">
         @foreach (['Prepare and compute', 'Independent review', 'Approved', 'Finalized'] as $index => $label)
-            <li @if ($stage === $index) aria-current="step" @endif @class(['border-b-4 pb-2', 'border-brand font-semibold text-brand' => $stage !== null && $index <= $stage, 'border-slate-200 text-muted' => $stage === null || $index > $stage])>
+            <li @if ($stage === $index) aria-current="step" @endif @class(['border-b-4 pb-2', 'border-brand font-semibold text-brand' => $stage !== null && $index <= $stage, 'border-line text-muted' => $stage === null || $index > $stage])>
                 {{ $index + 1 }}. {{ $label }}@if ($stage === $index)<span class="sr-only"> (current stage)</span>@endif
             </li>
         @endforeach
@@ -34,7 +34,7 @@
     @if (in_array($run->status, ['RETURNED', 'REJECTED'], true))
         @php($feedback = $run->approvals->where('action', $run->status)->sortByDesc('acted_at')->first())
         @if ($feedback?->remarks)
-            <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <div class="mt-4 rounded-lg border border-warning-border bg-warning-soft p-4 text-sm text-warning-ink">
                 <h3 class="font-semibold">Corrections requested</h3>
                 <p class="mt-1 whitespace-pre-line">{{ $feedback->remarks }}</p>
             </div>

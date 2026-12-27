@@ -65,7 +65,7 @@ class ViewerReportAccessTest extends TestCase
         $this->assertSame($canGenerate, $user->can(Permission::REPORTS_GENERATE));
     }
 
-    public function test_viewer_reads_existing_outputs_and_exports_without_changing_payroll_or_payslips(): void
+    public function test_viewer_reads_existing_outputs_and_downloads_the_register_without_changing_payroll_or_payslips(): void
     {
         $viewer = $this->userWithRole(Role::VIEWER);
         $detail = $this->detail();
@@ -74,14 +74,14 @@ class ViewerReportAccessTest extends TestCase
         $before = $detail->fresh()->getAttributes();
         $slipBefore = $payslip->fresh()->getAttributes();
 
-        $this->actingAs($viewer)->get(route('reports.index'))->assertOk()->assertSee(route('payroll-runs.register.export', $run));
-        $this->get(route('payroll-runs.register', $run))->assertOk()->assertSee(route('payroll-runs.register.export', $run));
-        $this->get(route('reports.payroll-summary', $run))->assertOk()->assertSee(route('payroll-runs.register.export', $run));
+        $this->actingAs($viewer)->get(route('reports.index'))->assertOk();
+        $this->get(route('payroll-runs.register', $run))->assertOk()->assertSee(route('payroll-runs.register.download', $run));
+        $this->get(route('reports.payroll-summary', $run))->assertOk();
         $this->get(route('reports.deductions', $run))->assertOk();
         $this->get(route('payroll-runs.payslips', $run))->assertOk()
-            ->assertSee(route('payslips.show', $payslip))->assertDontSee(route('payroll-runs.payslips.generate', $run))->assertDontSee(route('payslips.publish', $payslip));
+            ->assertSee(route('payslips.show', $payslip))->assertDontSee(route('payroll-runs.payslips.generate', $run));
         $this->get(route('payslips.show', $payslip))->assertOk()->assertSee('45,000.00');
-        $this->get(route('payroll-runs.register.export', $run))->assertOk()->assertDownload();
+        $this->get(route('payroll-runs.register.download', $run))->assertOk()->assertDownload();
 
         $this->assertSame($before, $detail->fresh()->getAttributes());
         $this->assertSame($slipBefore, $payslip->fresh()->getAttributes());
@@ -118,7 +118,7 @@ class ViewerReportAccessTest extends TestCase
         $payslip = $this->payslip($this->detail());
         $before = $payslip->fresh()->getAttributes();
 
-        $this->actingAs($viewer)->postJson(route('payslips.publish', $payslip))->assertForbidden();
+        $this->actingAs($viewer)->postJson("/payslips/{$payslip->getKey()}/publish")->assertNotFound();
 
         $this->assertSame($before, $payslip->fresh()->getAttributes());
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
@@ -137,9 +137,8 @@ class ViewerReportAccessTest extends TestCase
         $detail = $this->detail();
         config(['deployment.queue_payslips' => false]);
 
-        $this->actingAs($user)->post(route('payroll-runs.payslips.generate', $detail->payrollRun))->assertRedirect()->assertSessionHas('status', 'Generated 1 payslip(s).');
+        $this->actingAs($user)->post(route('payroll-runs.payslips.generate', $detail->payrollRun))->assertRedirect()->assertSessionHas('status', 'Successfully generated and published 1 payslip(s).');
         $payslip = $detail->fresh()->payslip;
-        $this->post(route('payslips.publish', $payslip))->assertRedirect();
 
         $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertDatabaseHas('audit_logs', ['action' => 'PAYSLIP_GENERATED', 'user_id' => $user->getKey()]);
@@ -155,7 +154,7 @@ class ViewerReportAccessTest extends TestCase
         $reader->roles()->attach($role->getKey(), ['assigned_at' => now()]);
         $detail = $this->detail();
 
-        $this->actingAs($reader)->get(route('payroll-runs.register.export', $detail->payrollRun))->assertOk();
+        $this->actingAs($reader)->get(route('payroll-runs.register.download', $detail->payrollRun))->assertOk();
         $this->postJson(route('payroll-runs.payslips.generate', $detail->payrollRun))->assertForbidden();
 
         $this->assertDatabaseCount('payslips', 0);
@@ -170,8 +169,8 @@ class ViewerReportAccessTest extends TestCase
         $writer->roles()->attach($role->getKey(), ['assigned_at' => now()]);
         $detail = $this->detail();
 
-        $this->actingAs($writer)->get(route('payroll-runs.register', $detail->payrollRun))->assertOk()->assertDontSee(route('payroll-runs.register.export', $detail->payrollRun));
-        $this->getJson(route('payroll-runs.register.export', $detail->payrollRun))->assertForbidden();
+        $this->actingAs($writer)->get(route('payroll-runs.register', $detail->payrollRun))->assertOk()->assertDontSee(route('payroll-runs.register.download', $detail->payrollRun));
+        $this->getJson(route('payroll-runs.register.download', $detail->payrollRun))->assertForbidden();
 
         $this->assertDatabaseCount('generated_reports', 0);
     }
@@ -282,9 +281,8 @@ class ViewerReportAccessTest extends TestCase
         $detail = $this->detail();
         $payslip = $this->payslip($detail);
 
-        $this->get(route('payroll-runs.register.export', $detail->payrollRun))->assertRedirect(route('login'));
+        $this->get(route('payroll-runs.register.download', $detail->payrollRun))->assertRedirect(route('login'));
         $this->post(route('payroll-runs.payslips.generate', $detail->payrollRun))->assertRedirect(route('login'));
-        $this->post(route('payslips.publish', $payslip))->assertRedirect(route('login'));
 
         $this->assertSame('GENERATED', $payslip->fresh()->publication_status);
         $this->assertDatabaseCount('generated_reports', 0);

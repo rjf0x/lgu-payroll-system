@@ -163,7 +163,7 @@ class PayrollChangeAuditTest extends TestCase
         $detail = $this->preparedDetail();
         $before = app(PayrollAuditSnapshot::class)->detail($detail);
 
-        $this->get(route('payroll-runs.register.export', $detail->payrollRun))->assertOk()->assertDownload();
+        $this->get(route('payroll-runs.register.download', $detail->payrollRun))->assertOk()->assertDownload();
 
         $event = AuditLog::where('action', 'REPORT_GENERATED')->firstOrFail();
         $this->assertSame(auth()->id(), $event->user_id);
@@ -182,7 +182,7 @@ class PayrollChangeAuditTest extends TestCase
         });
 
         try {
-            $this->get(route('payroll-runs.register.export', $detail->payrollRun))->assertServerError();
+            $this->get(route('payroll-runs.register.download', $detail->payrollRun))->assertServerError();
 
             $this->assertDatabaseCount('generated_reports', 0);
             $this->assertDatabaseMissing('audit_logs', ['action' => 'REPORT_GENERATED']);

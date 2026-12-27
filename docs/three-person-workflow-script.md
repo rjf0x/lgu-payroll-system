@@ -138,7 +138,7 @@ Financial finalization and blockchain confirmation are separate states. A finali
 
 *[Open the finalized payroll register.]*
 
-“We can now open the payroll register to review employee earnings, deductions, and take-home pay. The register can be printed or exported as an Excel **XLSX** spreadsheet.
+“We can now open the payroll register to review employee earnings, deductions, and take-home pay. The register can be saved as a **PDF**.
 
 Historical reports use saved component labels and amounts, so later reference-data changes preserve the finalized record. Identifiers distinguish components with the same name. Any reconciliation differences are displayed without changing saved totals.”
 

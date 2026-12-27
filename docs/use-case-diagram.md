@@ -26,7 +26,7 @@ flowchart LR
         Finalize([Finalize approved payroll])
         Read([View dashboard, employee records and payroll])
         Reports([View registers, existing payslips, summaries and deduction reports])
-        Documents([Export payroll spreadsheet])
+        Documents([Save payroll register as PDF])
         Payslips([Generate or publish payslips])
         Verify([Payroll Verification])
     end
@@ -77,7 +77,7 @@ flowchart LR
 | **Admin** | Manages users, role assignments, settings, organization records, employees, compensation and payroll reference data. Views and exports the audit trail, accesses reports and payslips, and verifies payroll. The default Admin role cannot prepare, approve or finalize payroll. |
 | **Payroll Officer** | Maintains organization and employee records, compensation, earnings, deductions and statutory configuration. Manages payroll periods, confirms approved inputs, computes payroll and submits it for independent approval. Accesses reports, payslips and Payroll Verification. |
 | **Approver** | Reviews submitted payroll; approves, rejects or returns it for correction; and finalizes approved payroll. Views records, accesses reports and payslips, and verifies payroll. |
-| **Viewer** | Views employee and payroll records, existing payslips, registers, department summaries and deduction reports. Exports spreadsheets through `reports.export`. Cannot generate/publish payslips, edit payroll inputs, approve or finalize payroll, or use Payroll Verification. |
+| **Viewer** | Views employee and payroll records, existing payslips, registers, department summaries and deduction reports. Downloads the payroll register PDF through `reports.export`. Cannot generate/publish payslips, edit payroll inputs, approve or finalize payroll, or use Payroll Verification. |
 
 ## Payroll and verification workflow
 
@@ -92,7 +92,7 @@ flowchart TD
     E -->|"Approve"| G["Approver finalizes approved payroll"]
     G --> H["Save finalized payroll and capture registration request atomically"]
     G --> R["View payroll register, department summary and deduction reports"]
-    R --> P["Print reports, export spreadsheet, generate and publish payslips"]
+    R --> P["Print reports, save register PDF, generate and publish payslips"]
     H --> I["Scheduler dispatches registration to queue worker"]
     I --> J["Node bridge requests signing through Web3Signer"]
     J --> K["Submit payroll hash to Hyperledger Besu"]
@@ -108,7 +108,7 @@ flowchart TD
 - **Compensation:** salary schedules, salary grade steps and employee compensation profiles.
 - **Payroll inputs:** approved payable days and supporting references, earnings and deductions. Attendance and leave management are not separate screens in the current interface.
 - **Deduction reports:** totals by deduction type, employee breakdowns, selection of an individual deduction and printing. Reports use saved payroll names and amounts, including inactive deduction types recorded in that payroll.
-- **Payroll reports:** register, department summary, spreadsheet export and payslips. Reports for payroll that is not finalized display a working-copy notice.
+- **Payroll reports:** register, department summary, register PDF and payslips. Reports for payroll that is not finalized display a working-copy notice.
 - **Payroll Verification:** displays registration status and records a fresh integrity check when an authorized user requests verification.
 
 ## Business and integrity rules

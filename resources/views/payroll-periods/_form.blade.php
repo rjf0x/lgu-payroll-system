@@ -3,7 +3,7 @@
 <form
     method="POST"
     action="{{ $isEdit ? route('payroll-periods.update', $period) : route('payroll-periods.store') }}"
-    class="ui-compact-form space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    class="ui-compact-form space-y-3 rounded-xl border border-line bg-surface p-5 shadow-sm"
 
     data-submit-feedback
 >

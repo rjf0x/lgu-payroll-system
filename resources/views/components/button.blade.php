@@ -3,6 +3,8 @@
 @php
     $variantClass = match ($variant) {
         'primary' => 'ui-button-primary',
+        'success' => 'ui-button-success',
+        'accent' => 'ui-button-accent',
         'danger' => 'ui-button-danger',
         'warning' => 'ui-button-warning',
         default => 'ui-button-secondary',

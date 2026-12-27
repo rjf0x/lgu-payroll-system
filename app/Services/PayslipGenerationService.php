@@ -11,12 +11,13 @@ class PayslipGenerationService
 {
     public function __construct(private readonly AuditLogger $auditLogger) {}
 
-    public function generate(PayrollRun $run, ?int $requestedBy = null): int
+    public function generate(PayrollRun $run, int $requestedBy): int
     {
         return DB::transaction(function () use ($run, $requestedBy): int {
             $run = PayrollRun::query()->lockForUpdate()->findOrFail($run->getKey());
-            abort_unless(in_array($run->status, [PayrollRun::STATUS_APPROVED, PayrollRun::STATUS_FINALIZED], true), 422, 'Payslips require an approved or finalized run.');
+            abort_unless($run->status === PayrollRun::STATUS_FINALIZED, 422, 'Payslips require a finalized run.');
             $run->load('payrollPeriod');
+            $timestamp = now();
             $generated = 0;
 
             foreach ($run->details()->with('payslip')->get() as $detail) {
@@ -29,14 +30,20 @@ class PayslipGenerationService
                     'payroll_detail_id' => $detail->payroll_detail_id,
                     'payslip_number' => $this->payslipNumber($run, $detail),
                 ]);
-                $payslip->fill([
+                $saved = $payslip->fill([
                     'file_path' => null,
-                    'generated_at' => now(),
-                    'published_at' => null,
-                    'publication_status' => Payslip::STATUS_GENERATED,
+                    'generated_at' => $timestamp,
+                    'published_at' => $timestamp,
+                    'publication_status' => Payslip::STATUS_PUBLISHED,
                 ])->save();
-                $this->auditLogger->log('PAYSLIP_GENERATED', 'Payroll', $requestedBy, 'payslips', (string) $payslip->getKey(), $oldValues, [
-                    ...$payslip->getAttributes(), 'payroll_run_id' => $run->getKey(),
+                if (! $saved) {
+                    throw new \RuntimeException('Unable to save payslip.');
+                }
+
+                $values = [...$payslip->getAttributes(), 'payroll_run_id' => $run->getKey()];
+                $this->auditLogger->log('PAYSLIP_GENERATED', 'Payroll', $requestedBy, 'payslips', (string) $payslip->getKey(), $oldValues, $values);
+                $this->auditLogger->log('PAYSLIP_PUBLISHED', 'Payroll', $requestedBy, 'payslips', (string) $payslip->getKey(), $oldValues, [
+                    ...$values, 'automatic' => true,
                 ]);
                 $generated++;
             }

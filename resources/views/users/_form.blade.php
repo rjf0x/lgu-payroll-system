@@ -6,7 +6,7 @@
 <form
     method="POST"
     action="{{ $isEdit ? route('users.update', $account) : route('users.store') }}"
-    class="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+    class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"
 
     data-submit-feedback
 >
@@ -45,20 +45,20 @@
         <p id="roles-help" class="text-sm text-muted">Select at least one role. Permissions from multiple roles are combined.</p>
         <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             @foreach ($roles as $role)
-                <label class="flex min-h-11 items-center gap-2 text-sm text-slate-700">
+                <label class="flex min-h-11 items-center gap-2 text-sm text-ink">
                     <input
                         type="checkbox"
                         name="roles[]"
                         value="{{ $role->role_id }}"
                         @checked(in_array($role->role_id, $selectedRoles, true))
-                        class="rounded border-slate-300 text-brand focus:ring-blue-500"
+                        class="rounded border-line text-brand focus:ring-brand"
                     >
                     {{ $role->role_name }}
                 </label>
             @endforeach
         </div>
         @error('roles')
-            <p id="roles-error" class="mt-1 text-sm text-rose-800">{{ $message }}</p>
+            <p id="roles-error" class="mt-1 text-sm text-danger-ink">{{ $message }}</p>
         @enderror
     </fieldset>
 

@@ -89,7 +89,7 @@ The browser communicates with Laravel. The private bridge, signing service and b
 | Earnings, deductions and statutory configuration | Employee assignments, earning/deduction types, tax brackets and contribution rates. |
 | Payroll periods and computation | Coverage dates, approved manual inputs, payable days, earnings, deductions, contributions and take-home pay. |
 | Approval and finalization | Submission, independent review, approval, rejection, return for correction and approved-only finalization. |
-| Reports and payslips | Payroll register, department summary, deduction totals and employee breakdowns, spreadsheet exports, report printing, payslip generation and publication. |
+| Reports and payslips | Payroll register, department summary, deduction totals and employee breakdowns, register PDF download, report printing, payslip generation and publication. |
 | Payroll Verification | Captures canonical finalized payroll, coordinates asynchronous registration, validates blockchain evidence and records integrity checks. |
 | Audit trail and settings | Records significant actions and maintains organization identity and display settings. |
 
@@ -198,7 +198,7 @@ The versioned registry is the current finalization integration. Legacy direct an
 | Admin | Manages users and role assignments, settings, employees and employment records, departments, positions, compensation, earnings, deductions and statutory configuration. Accesses reports, payslips, audit trail and Payroll Verification. The default role cannot prepare, approve or finalize payroll. |
 | Payroll Officer | Maintains employee and compensation information, manages payroll periods and approved inputs, computes payroll and submits it for review. Accesses reports, payslips and Payroll Verification. |
 | Approver | Independently reviews, approves, rejects or returns payroll and finalizes approved runs. Accesses records, reports, payslips and Payroll Verification. |
-| Viewer | Views authorized records, existing payslips and reports, and exports spreadsheets through `reports.export`. Does not receive `reports.generate`, so cannot generate/publish payslips. Cannot prepare, approve or finalize payroll or use Payroll Verification. |
+| Viewer | Views authorized records, existing payslips and reports, and downloads the register PDF through `reports.export`. Does not receive `reports.generate`, so cannot generate/publish payslips. Cannot prepare, approve or finalize payroll or use Payroll Verification. |
 
 Users can hold multiple roles. Laravel enforces permissions and reviewer independence regardless of the combined role assignments.
 

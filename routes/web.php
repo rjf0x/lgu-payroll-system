@@ -168,13 +168,12 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
-    Route::get('payroll-runs/{payroll_run}/register/export', [PayrollRegisterController::class, 'export'])
-        ->whereNumber('payroll_run')->middleware('can:reports.export')->name('payroll-runs.register.export');
+    Route::get('payroll-runs/{payroll_run}/register/download', [PayrollRegisterController::class, 'download'])
+        ->whereNumber('payroll_run')->middleware('can:reports.export')->name('payroll-runs.register.download');
 
     Route::middleware('can:reports.generate')->group(function () {
         Route::post('payroll-runs/{payroll_run}/payslips/generate', [PayslipController::class, 'generate'])
             ->whereNumber('payroll_run')->name('payroll-runs.payslips.generate');
-        Route::post('payslips/{payslip}/publish', [PayslipController::class, 'publish'])->name('payslips.publish');
     });
 
     // Blockchain anchoring & verification (only a hash and metadata leave the app).

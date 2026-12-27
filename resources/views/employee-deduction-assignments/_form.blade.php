@@ -42,7 +42,7 @@
         <x-form.input name="effective_to" label="Effective To" type="date" :value="$assignment->effective_to?->toDateString()" />
     </div>
 
-    <p class="text-xs text-slate-500">Provide an amount, a percentage, or both.</p>
+    <p class="text-xs text-muted">Provide an amount, a percentage, or both.</p>
 
     <x-audit-change-context />
 

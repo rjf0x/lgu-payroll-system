@@ -19,7 +19,7 @@
         <template data-loading-template="{{ $kind }}">
             <div aria-hidden="true" class="space-y-5 motion-safe:animate-pulse">
                 @if ($kind === 'auth')
-                    <div class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-surface p-6 sm:p-10">
+                    <div class="mx-auto max-w-lg rounded-2xl border border-line bg-surface p-6 sm:p-10">
                         <div class="ui-skeleton mb-6 h-12 w-12 rounded-xl"></div>
                         <div class="ui-skeleton mb-3 h-7 w-2/3"></div>
                         <div class="ui-skeleton mb-8 h-4 w-full"></div>
@@ -40,7 +40,7 @@
                     @if (in_array($kind, ['dashboard', 'report'], true))
                         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                             @for ($card = 0; $card < 4; $card++)
-                                <div class="rounded-2xl border border-slate-200 bg-surface p-5">
+                                <div class="rounded-2xl border border-line bg-surface p-5">
                                     <div class="ui-skeleton mb-4 h-3 w-3/4"></div>
                                     <div class="ui-skeleton h-8 w-1/2"></div>
                                 </div>
@@ -48,7 +48,7 @@
                         </div>
                     @endif
                     @if (in_array($kind, ['form', 'detail', 'dashboard'], true))
-                        <div class="rounded-2xl border border-slate-200 bg-surface p-5 sm:p-6">
+                        <div class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
                             <div class="ui-skeleton mb-6 h-5 w-36"></div>
                             <div class="grid gap-6 sm:grid-cols-2 {{ $kind === 'dashboard' ? 'lg:grid-cols-3' : '' }}">
                                 @for ($field = 0; $field < 6; $field++)
@@ -68,15 +68,15 @@
                     @endif
                     @if ($kind !== 'form')
                         @if ($kind === 'table')
-                            <div class="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-surface p-4">
+                            <div class="flex flex-wrap gap-3 rounded-xl border border-line bg-surface p-4">
                                 <div class="ui-skeleton h-10 w-full sm:w-64"></div>
                                 <div class="ui-skeleton h-10 w-32"></div>
                                 <div class="ui-skeleton h-10 w-20"></div>
                             </div>
                         @endif
-                        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-surface">
+                        <div class="overflow-hidden rounded-2xl border border-line bg-surface">
                             @for ($row = 0; $row < 7; $row++)
-                                <div class="grid grid-cols-3 gap-5 border-b border-slate-100 p-4 last:border-0 sm:grid-cols-4 {{ $row === 0 ? 'bg-slate-50' : '' }}">
+                                <div class="grid grid-cols-3 gap-5 border-b border-line p-4 last:border-0 sm:grid-cols-4 {{ $row === 0 ? 'bg-canvas' : '' }}">
                                     <div class="ui-skeleton h-4 w-3/4"></div>
                                     <div class="ui-skeleton h-4 w-2/3"></div>
                                     <div class="ui-skeleton h-4 w-1/2"></div>

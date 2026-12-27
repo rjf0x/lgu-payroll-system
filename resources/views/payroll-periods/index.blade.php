@@ -19,7 +19,7 @@
         @endforeach
     </dl>
 
-    <form method="GET" action="{{ route('payroll-periods.index') }}" aria-label="Payroll period filters" class="ui-filter-toolbar mb-5 rounded-lg border border-slate-200 bg-surface p-3">
+    <form method="GET" action="{{ route('payroll-periods.index') }}" aria-label="Payroll period filters" class="ui-filter-toolbar mb-5 rounded-lg border border-line bg-surface p-3">
         <div class="flex flex-wrap items-end gap-2">
             <div class="w-full min-w-0 sm:min-w-40 sm:flex-1 sm:basis-40">
                 <x-form.input name="q" aria-label="Search payroll periods" type="search" :value="$filters['q'] ?? ''" placeholder="Search periods" />
@@ -40,11 +40,11 @@
             <summary class="ui-button ui-button-secondary list-none [&::-webkit-details-marker]:hidden">
                 <span>More filters</span>
                 @if ($hasExtraFilters)
-                    <span class="rounded bg-brand-soft px-1.5 text-xs font-semibold text-brand-ink">Active</span>
+                    <span class="rounded bg-brand-soft px-1.5 text-xs font-semibold text-navy">Active</span>
                 @endif
                 <svg class="size-4 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg>
             </summary>
-            <div class="mt-3 grid grid-cols-1 items-end gap-3 border-t border-slate-200 pt-3 sm:grid-cols-3">
+            <div class="mt-3 grid grid-cols-1 items-end gap-3 border-t border-line pt-3 sm:grid-cols-3">
                 <x-form.select name="payroll_type" label="Type" aria-label="Payroll type" :selected="$filters['payroll_type'] ?? ''" :options="['' => 'All types', 'MONTHLY' => 'Monthly']" />
                 <x-form.input name="from" label="From" aria-label="Coverage from" aria-describedby="payroll-period-filter-help" type="date" :value="$filters['from'] ?? ''" />
                 <x-form.input name="to" label="To" aria-label="Coverage to" aria-describedby="payroll-period-filter-help" type="date" :value="$filters['to'] ?? ''" />
@@ -60,11 +60,11 @@
     </form>
 
     <div class="min-w-0">
-        <h2 class="mb-2 text-lg font-semibold text-slate-900">Payroll schedules</h2>
-        <p class="mb-4 text-sm text-slate-500">Newest coverage first. Open and Closed describe the period; Processing and Finalized describe its payroll runs.</p>
+        <h2 class="mb-2 text-lg font-semibold text-navy">Payroll schedules</h2>
+        <p class="mb-4 text-sm text-muted">Newest coverage first. Open and Closed describe the period; Processing and Finalized describe its payroll runs.</p>
         <x-results :items="$periods" />
         <x-table label="Payroll Periods records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Period</th>
                     <th scope="col" class="px-4 py-3 text-left">Type</th>
@@ -79,19 +79,19 @@
                 @forelse ($periods as $period)
                     <tr>
                         <td class="px-4 py-3 font-medium ui-table-primary">{{ $period->period_name }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ ucfirst(strtolower($period->payroll_type)) }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $period->start_date?->format('M d, Y') }} – {{ $period->end_date?->format('M d, Y') }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $period->pay_date?->format('M d, Y') }}</td>
+                        <td class="px-4 py-3 text-muted">{{ ucfirst(strtolower($period->payroll_type)) }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $period->start_date?->format('M d, Y') }} – {{ $period->end_date?->format('M d, Y') }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $period->pay_date?->format('M d, Y') }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$period->status" /></td>
                         <td class="px-4 py-3 text-right tabular-nums">
                             <span class="font-semibold tabular-nums">{{ $period->runs_count }}</span>
                             @if ($period->processing_runs_count || $period->finalized_runs_count)
                                 <div class="ui-table-secondary flex justify-end gap-3">
                                     @if ($period->processing_runs_count)
-                                        <span class="text-sky-800">Processing: {{ $period->processing_runs_count }} runs</span>
+                                        <span class="text-navy">Processing: {{ $period->processing_runs_count }} runs</span>
                                     @endif
                                     @if ($period->finalized_runs_count)
-                                        <span class="text-emerald-800">Finalized: {{ $period->finalized_runs_count }} runs</span>
+                                        <span class="text-success-ink">Finalized: {{ $period->finalized_runs_count }} runs</span>
                                     @endif
                                 </div>
                             @endif
@@ -103,7 +103,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No payroll periods match your filters. Adjust the filters or create a payroll period.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No payroll periods match your filters. Adjust the filters or create a payroll period.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

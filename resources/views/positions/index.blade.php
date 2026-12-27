@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-slate-500">Positions and the salary grade assigned to each.</p>
+        <p class="text-sm text-muted">Positions and the salary grade assigned to each.</p>
         @can('employees.manage')
             <x-button icon="add" variant="primary" href="{{ route('positions.create') }}">
                 Add Position
@@ -16,7 +16,7 @@
     <div class="min-w-0">
         <x-results :items="$positions" />
         <x-table label="Positions records">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left">Code</th>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Title</th>
@@ -31,7 +31,7 @@
                     <tr>
                         <td class="px-4 py-3 font-mono text-xs">{{ $position->position_code }}</td>
                         <td class="px-4 py-3 ui-table-primary">{{ $position->position_title }}</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $position->department->department_name }}</td>
+                        <td class="px-4 py-3 text-muted">{{ $position->department->department_name }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $position->salary_grade ?? '—' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$position->status" /></td>
                         <td class="px-4 py-3 text-right ui-table-actions">
@@ -44,7 +44,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No positions yet.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No positions yet.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

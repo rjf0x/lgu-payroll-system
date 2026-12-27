@@ -3,7 +3,7 @@
 <form
     method="POST"
     action="{{ $isEdit ? route('earning-types.update', $earningType) : route('earning-types.store') }}"
-    class="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+    class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"
 
     data-submit-feedback
 >

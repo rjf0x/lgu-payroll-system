@@ -35,7 +35,7 @@ class QueuedPayslipTest extends TestCase
         Queue::fake([GeneratePayslips::class]);
 
         $this->actingAs($officer)->post(route('payroll-runs.payslips.generate', $run))->assertRedirect()
-            ->assertSessionHas('status', 'Payslip generation queued. Refresh this page after the report worker finishes.');
+            ->assertSessionHas('status', 'Payslip generation and automatic publication queued. Refresh this page after the report worker finishes.');
 
         Queue::assertPushedOn('reports', GeneratePayslips::class, fn ($job) => $job->payrollRunId === $run->getKey() && $job->requestedBy === $officer->getKey());
         $this->assertDatabaseCount('payslips', 0);
@@ -52,7 +52,7 @@ class QueuedPayslipTest extends TestCase
         $job->handle(app(PayslipGenerationService::class));
 
         $this->assertDatabaseCount('payslips', 1);
-        $this->assertDatabaseHas('payslips', ['publication_status' => 'GENERATED']);
+        $this->assertDatabaseHas('payslips', ['publication_status' => 'PUBLISHED']);
     }
 
     public function test_deactivated_requester_cannot_generate_queued_payslips(): void

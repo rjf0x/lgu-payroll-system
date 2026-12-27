@@ -105,7 +105,7 @@ class PayrollVerificationTest extends TestCase
         $deduction->update(['deduction_name' => 'Renamed and inactive', 'deduction_category' => 'LBP', 'status' => 'INACTIVE']);
         $rate->update(['contribution_type' => 'Renamed employer rate', 'employer_rate' => 0.5]);
         $this->actingAs($user)->get(route('payroll-runs.register', $registration->payrollRun))->assertOk();
-        $this->get(route('payroll-runs.register.export', $registration->payrollRun))->assertOk()->streamedContent();
+        $this->get(route('payroll-runs.register.download', $registration->payrollRun))->assertOk()->streamedContent();
         $this->get(route('reports.deductions', $registration->payrollRun))->assertOk();
 
         $log = app(PayrollVerificationService::class)->verify($registration, $user);
