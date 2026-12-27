@@ -67,7 +67,7 @@ test('selects skeletons for dashboard, lists, forms, details, reports and sign i
 test('keeps downloads, external URLs and in-page navigation out of page loading', () => {
     const current = new URL('https://payroll.test/employees?page=2');
     for (const href of ['mailto:help@example.test', 'https://other.test/employees', '/audit-logs/export',
-        '/reports/1/download', '/payroll-runs/1/register/export', '/file.pdf', '/employees?page=2#results']) {
+        '/reports/1/download', '/payroll-runs/1/register/download', '/file.pdf', '/employees?page=2#results']) {
         assert.equal(isPageDestination(new URL(href, current), current), false, href);
     }
     assert.equal(isPageDestination(new URL('/employees?page=3', current), current), true);

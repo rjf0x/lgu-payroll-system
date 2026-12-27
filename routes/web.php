@@ -168,8 +168,8 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
-    Route::get('payroll-runs/{payroll_run}/register/export', [PayrollRegisterController::class, 'export'])
-        ->whereNumber('payroll_run')->middleware('can:reports.export')->name('payroll-runs.register.export');
+    Route::get('payroll-runs/{payroll_run}/register/download', [PayrollRegisterController::class, 'download'])
+        ->whereNumber('payroll_run')->middleware('can:reports.export')->name('payroll-runs.register.download');
 
     Route::middleware('can:reports.generate')->group(function () {
         Route::post('payroll-runs/{payroll_run}/payslips/generate', [PayslipController::class, 'generate'])

@@ -16,12 +16,15 @@ use App\Models\SalaryGradeStep;
 use App\Models\SalarySchedule;
 use App\Models\User;
 use App\Services\PayrollComputationService;
+use App\Services\PayrollRegisterService;
 use Database\Seeders\DeductionTypeSeeder;
 use Database\Seeders\EarningTypeSeeder;
 use Database\Seeders\EmploymentTypeSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\StatutoryConfigSeeder;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 class PayrollOutputTest extends TestCase
@@ -109,21 +112,47 @@ class PayrollOutputTest extends TestCase
             ->assertSee('Net Take Home Pay');
     }
 
-    public function test_register_spreadsheet_export_records_a_generated_report(): void
+    public function test_register_pdf_download_records_a_generated_report(): void
     {
         $run = $this->makeRun();
         $run->payrollPeriod->update(['period_name' => 'November 2026']);
         $run->update(['run_number' => 2]);
 
-        $this->actingAs($this->officer())
-            ->get(route('payroll-runs.register.export', $run))
+        $response = $this->actingAs($this->officer())
+            ->get(route('payroll-runs.register.download', $run))
             ->assertOk()
-            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            ->assertDownload('payroll-register-november-2026-run-2.xlsx');
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertDownload('payroll-register-november-2026-run-2.pdf');
 
+        $this->assertStringStartsWith('%PDF-', $response->streamedContent());
         $this->assertDatabaseHas('generated_reports', [
             'report_type' => 'PAYROLL_REGISTER',
         ]);
+    }
+
+    public function test_register_pdf_is_built_from_the_same_rows_and_totals_as_the_register(): void
+    {
+        $run = $this->makeRun(PayrollRun::STATUS_FINALIZED);
+        $printed = [];
+        View::composer('payroll-runs.register-pdf', function (ViewContract $view) use (&$printed): void {
+            $printed = $view->getData();
+        });
+
+        $register = $this->actingAs($this->officer())->get(route('payroll-runs.register', $run))->assertOk();
+        $this->get(route('payroll-runs.register.download', $run))->assertOk();
+
+        $this->assertSame($register->viewData('rows'), $printed['rows']);
+        $this->assertSame($register->viewData('totals'), $printed['totals']);
+        $this->assertSame($register->viewData('headings'), $printed['headings']);
+    }
+
+    public function test_register_headings_keep_the_identifier_only_when_two_columns_share_a_name(): void
+    {
+        $headings = app(PayrollRegisterService::class)->headings(['Name', 'PERA [Earning #1]', 'Loan [Deduction #2]', 'Loan [Deduction #3]']);
+
+        $this->assertSame(['Name', 'PERA', 'Loan', 'Loan'], array_column($headings, 'name'));
+        $this->assertSame([false, false, true, true], array_column($headings, 'showsIdentifier'));
+        $this->assertSame(' [Deduction #3]', $headings[3]['identifier']);
     }
 
     public function test_payslips_cannot_be_generated_for_a_draft_run(): void

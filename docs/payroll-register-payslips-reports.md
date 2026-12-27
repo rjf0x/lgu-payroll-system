@@ -11,7 +11,7 @@
 | Feature | Route | Model |
 |---|---|---|
 | Payroll register (view) | `GET /payroll-runs/{run}/register` | `PayrollDetail` |
-| Register CSV export | `GET /payroll-runs/{run}/register/export` | `GeneratedReport` |
+| Register PDF download | `GET /payroll-runs/{run}/register/download` | `GeneratedReport` |
 | Payslips list | `GET /payroll-runs/{run}/payslips` | `Payslip` |
 | Generate payslips | `POST /payroll-runs/{run}/payslips/generate` | `Payslip` |
 | Payslip view (printable) | `GET /payslips/{payslip}` | `Payslip` |
@@ -35,8 +35,8 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
   (so same-named types such as the two `MPL` entries stay distinct, labelled with their
   category).
 - A totals row sums every monetary column.
-- **Export CSV** streams the same rows and records a `generated_reports` row
-  (`PAYROLL_REGISTER`) with the run id in `filters`.
+- **Save as PDF** downloads the table only, under a municipality heading, on long bond paper
+  (8.5 × 13 in) in landscape, sizing the text so every column fits, and records a `generated_reports` row.
 
 ---
 
@@ -53,12 +53,10 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
 
 ## 4. Reports
 
-- **Reports hub** lists generated reports and recent runs with quick links to their
+- **Reports hub** lists download history and payroll runs with quick links to their
   register and summary.
 - **Payroll summary** aggregates gross / deductions / net by department, with a grand-total
-  footer and a link to export the register.
-- Every register export writes to `generated_reports` (`report_type`, `generated_by`,
-  `filters`, `generated_at`).
+  footer and a link to the register.
 
 ---
 
@@ -67,14 +65,13 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
 | Action | Permission |
 |---|---|
 | View register, payslips, reports, summary | `payroll.view` |
-| Export register | `reports.export` |
+| Download register PDF | `reports.export` |
 | Generate/publish payslips | `reports.generate` |
 
-The default Viewer receives `reports.export` and `payroll.view`, allowing existing
-report/payslip reads and spreadsheet exports. Payslip generation/publication requires
-`reports.generate`, which the default Viewer does not receive. Export metadata and
-audit records remain part of an authorized download; payroll and payslip state do not
-change. Existing installations receive this split through the F08 permission migration.
+The default Viewer receives `payroll.view` and `reports.export`, allowing existing
+report/payslip reads and the register PDF.
+Payslip generation/publication requires `reports.generate`, which the default Viewer
+does not receive.
 
 ---
 
@@ -91,7 +88,6 @@ change. Existing installations receive this split through the F08 permission mig
 `tests/Feature/PayrollOutputTest.php`:
 
 - Register renders employee rows.
-- Register CSV export returns `text/csv` and records a `generated_reports` row.
 - Payslips cannot be generated for a draft run.
 - Payslips generate for an approved run, the payslip renders, and publish sets `PUBLISHED`.
 - A user without `payroll.view` cannot open the register.

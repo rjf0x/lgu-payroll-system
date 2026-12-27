@@ -7,8 +7,8 @@ use App\Models\EarningType;
 use App\Models\GeneratedReport;
 use App\Models\PayrollRun;
 use App\Services\AuditLogger;
+use App\Services\PayrollRegisterPdfService;
 use App\Services\PayrollRegisterService;
-use App\Services\PayrollSpreadsheetService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -23,13 +23,14 @@ class PayrollRegisterController extends Controller
 
     public function show(PayrollRun $payrollRun): View
     {
-        return view('payroll-runs.register', $this->registerData($payrollRun) + ['run' => $payrollRun]);
+        $data = $this->registerData($payrollRun);
+
+        return view('payroll-runs.register', $data + ['run' => $payrollRun, 'headings' => $this->register->headings($data['headers'])]);
     }
 
-    public function export(PayrollRun $payrollRun, PayrollSpreadsheetService $spreadsheet, AuditLogger $auditLogger): StreamedResponse
+    public function download(PayrollRun $payrollRun, PayrollRegisterPdfService $pdf, AuditLogger $auditLogger): StreamedResponse
     {
-        $data = $this->registerData($payrollRun);
-        $contents = $spreadsheet->generate($data, $payrollRun->payrollPeriod->start_date->month, $payrollRun->payrollPeriod->start_date->year);
+        $contents = $pdf->generate($payrollRun, $this->registerData($payrollRun));
 
         DB::transaction(function () use ($payrollRun, $auditLogger): void {
             $report = GeneratedReport::create([
@@ -39,21 +40,21 @@ class PayrollRegisterController extends Controller
                 'generated_at' => now(),
             ]);
             $auditLogger->log('REPORT_GENERATED', 'Reports', (int) auth()->id(), 'generated_reports', (string) $report->getKey(), newValues: [
-                ...$report->getAttributes(), 'audit_context' => $auditLogger->context('Generated a payroll register spreadsheet.'),
+                ...$report->getAttributes(), 'audit_context' => $auditLogger->context('Generated a payroll register PDF.'),
             ]);
         });
 
-        $filename = Str::slug('Payroll Register '.$payrollRun->payrollPeriod->period_name.' Run '.$payrollRun->run_number).'.xlsx';
+        $filename = Str::slug('Payroll Register '.$payrollRun->payrollPeriod->period_name.' Run '.$payrollRun->run_number).'.pdf';
 
         return response()->streamDownload(function () use ($contents): void {
             echo $contents;
-        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+        }, $filename, ['Content-Type' => 'application/pdf']);
     }
 
     /**
      * Editable previews retain configured columns; locked runs only use persisted lines.
      *
-     * @return array{headers: array<int, string>, rows: array<int, array<int, mixed>>, totals: array<int, mixed>, column_keys?: list<string>, reportNotes?: string}
+     * @return array{headers: array<int, string>, rows: array<int, array<int, mixed>>, totals: array<int, mixed>, reportNotes?: string}
      */
     private function registerData(PayrollRun $run): array
     {

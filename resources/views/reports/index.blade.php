@@ -30,7 +30,6 @@
                                 <x-button icon="list" :href="route('reports.payroll-summary', $run)">Department summary</x-button>
                                 <x-button icon="list" :href="route('reports.deductions', $run)">Deductions report</x-button>
                                 <x-button icon="document" :href="route('payroll-runs.payslips', $run)">Payslips</x-button>
-                                @can('reports.export')<x-button icon="download" variant="secondary" href="{{ route('payroll-runs.register.export', $run) }}">Export spreadsheet</x-button>@endcan
                             </x-action-menu>
                         </td>
                     </tr>
@@ -43,8 +42,8 @@
     </section>
 
     <section aria-labelledby="report-history-heading" class="min-w-0">
-        <h2 id="report-history-heading" class="mb-3 text-lg font-semibold">Export history</h2>
-        <p class="mb-3 text-muted">History records when an export was requested. Reopening a register shows current data; an archived export file is not retained.</p>
+        <h2 id="report-history-heading" class="mb-3 text-lg font-semibold">Download history</h2>
+        <p class="mb-3 text-muted">History records when a register download was requested. Reopening a register shows current data; an archived file is not retained.</p>
         <x-results :items="$reports" />
         <x-table label="Generated report history">
             <thead><tr><th scope="col" class="ui-table-primary">Report</th><th scope="col">Payroll scope</th><th scope="col">Requested by</th><th scope="col">Generated at</th></tr></thead>
@@ -52,7 +51,7 @@
                 @forelse ($reports as $report)
                     @php($reportRun = $reportScopes->get($report->getKey()))
                     <tr>
-                        <td class="ui-table-primary">{{ \Illuminate\Support\Str::headline(strtolower($report->report_type)) }}<span class="ui-table-secondary">CSV export request</span></td>
+                        <td class="ui-table-primary">{{ \Illuminate\Support\Str::headline(strtolower($report->report_type)) }}<span class="ui-table-secondary">Download request</span></td>
                         <td class="ui-wrap">
                             @if ($reportRun)
                                 <a href="{{ route('payroll-runs.register', $reportRun) }}">{{ $reportRun->payrollPeriod->period_name }} ? Run #{{ $reportRun->run_number }}</a>

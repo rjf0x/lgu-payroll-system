@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\GeneratedReport;
-use App\Models\PayrollDetail;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
 use App\Models\Role;
@@ -15,7 +14,6 @@ use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
-use ZipArchive;
 
 class UiCompletionTest extends TestCase
 {
@@ -93,7 +91,7 @@ class UiCompletionTest extends TestCase
         ]);
 
         $this->actingAs($user)->get(route('reports.index', ['q' => 'Target', 'status' => 'FINALIZED']))
-            ->assertOk()->assertSee('Target payroll period')->assertSee('Export history')
+            ->assertOk()->assertSee('Target payroll period')->assertSee('Download history')
             ->assertDontSee('private-marker')->assertDontSee('payroll_run_id')
             ->assertViewHas('runs', fn ($runs) => $runs->total() === 1 && $runs->first()->getKey() === $run->getKey())
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -112,34 +110,8 @@ class UiCompletionTest extends TestCase
         $user = $this->administrator();
         $run = PayrollRun::factory()->create(['status' => 'DRAFT']);
 
-        $this->actingAs($user)->get(route('payroll-runs.register', $run))->assertOk()->assertSee('Working copy.')->assertSee('Print register')->assertSee('Pay date');
+        $this->actingAs($user)->get(route('payroll-runs.register', $run))->assertOk()->assertSee('Working copy.')->assertSee('Save as PDF')->assertSee('Pay date');
         $this->get(route('reports.payroll-summary', $run))->assertOk()->assertSee('Print summary')->assertSee('Amounts in PHP.');
-    }
-
-    public function test_register_spreadsheet_preserves_formula_text_without_executing_it(): void
-    {
-        $user = $this->administrator();
-        $run = PayrollRun::factory()->create(['status' => 'FINALIZED']);
-        PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey(), 'employee_name_snapshot' => '=SUM(1,1)']);
-
-        $response = $this->actingAs($user)->get(route('payroll-runs.register.export', $run))->assertOk();
-
-        $path = tempnam(sys_get_temp_dir(), 'payroll-test-');
-        $archive = new ZipArchive;
-        try {
-            file_put_contents($path, $response->streamedContent());
-            $this->assertTrue($archive->open($path) === true);
-            $document = new DOMDocument;
-            $this->assertTrue($document->loadXML($archive->getFromName('xl/worksheets/sheet1.xml')));
-            $xpath = new DOMXPath($document);
-            $xpath->registerNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
-            $this->assertSame('inlineStr', $xpath->evaluate('string(//s:c[@r="D4"]/@t)'));
-            $this->assertSame('=SUM(1,1)', $xpath->evaluate('string(//s:c[@r="D4"]/s:is/s:t)'));
-            $this->assertSame(0, $xpath->query('//s:c[@r="D4"]/s:f')->length);
-        } finally {
-            $archive->close();
-            unlink($path);
-        }
     }
 
     public function test_anchor_page_prioritizes_latest_integrity_result_over_technical_evidence(): void
