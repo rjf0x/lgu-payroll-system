@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'amount',
     'is_taxable',
     'remarks',
+    'from_assignment',
 ])]
+/* Provenance only: left out of serialization so calculation fingerprints do not depend on it. */
+#[Hidden(['from_assignment'])]
 class PayrollEarning extends Model
 {
     use HasFactory;
@@ -34,6 +38,7 @@ class PayrollEarning extends Model
             'quantity' => 'decimal:2',
             'rate' => 'decimal:2',
             'amount' => 'decimal:2',
+            'from_assignment' => 'boolean',
             'is_taxable' => 'boolean',
         ];
     }

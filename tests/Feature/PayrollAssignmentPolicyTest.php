@@ -273,7 +273,8 @@ class PayrollAssignmentPolicyTest extends TestCase
 
         $copy = PayrollRun::where('payroll_period_id', $period->getKey())->sole()->details()->sole();
         $this->assertEqualsCanonicalizing([$retained->getKey(), $boundary->getKey()], $copy->earnings()->pluck('earning_type_id')->all());
-        $this->assertSame([$keptDeduction->getKey()], $copy->deductions()->pluck('deduction_type_id')->all());
+        /* Statutory deductions are calculated for the new period, so only the other sources are compared. */
+        $this->assertSame([$keptDeduction->getKey()], $copy->deductions()->whereHas('deductionType', fn ($query) => $query->where('is_statutory', false))->pluck('deduction_type_id')->all());
         $this->assertNull($copy->input_confirmed_at);
         $this->assertNull($copy->computation_fingerprint);
         $this->assertSame('INPUT_REQUIRED', $copy->payroll_status);

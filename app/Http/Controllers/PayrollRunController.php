@@ -116,7 +116,7 @@ class PayrollRunController extends Controller
                 $copy->setRelations([]);
                 $copy->fill([
                     'payroll_run_id' => $run->getKey(),
-                    'manual_adjustments' => true,
+                    'manual_adjustments' => $replacement !== null,
                     'payroll_status' => 'INPUT_REQUIRED',
                     'input_confirmed_at' => null,
                     'input_recorded_by' => null,
@@ -127,7 +127,7 @@ class PayrollRunController extends Controller
                 ]);
                 $copy->save();
 
-                $rows = $replacement === null ? $this->carryForward->rows($detail, $period) : [
+                $rows = $replacement === null ? $this->carryForward->rows($detail) : [
                     'earnings' => $detail->earnings, 'deductions' => $detail->deductions,
                 ];
                 $rows['employerContributions'] = $detail->employerContributions;
@@ -135,6 +135,9 @@ class PayrollRunController extends Controller
                     foreach ($entries as $row) {
                         $copy->{$relation}()->save($row->replicate());
                     }
+                }
+                if ($replacement === null) {
+                    app(PayrollComputationService::class)->refreshCarriedDetail($copy, $employment, $period);
                 }
             }
             app(AuditLogger::class)->log('PAYROLL_CREATED', 'Payroll', (int) auth()->id(), 'payroll_runs', (string) $run->getKey(), newValues: [
@@ -166,6 +169,8 @@ class PayrollRunController extends Controller
             'finalizedBy',
             'details.employmentRecord.position',
             'details.employmentRecord.employee',
+            'details.earnings',
+            'details.deductions.deductionType',
             'approvals.actedBy',
             'anchor.anchoredBy',
             'anchor.verificationLogs',

@@ -168,6 +168,13 @@
                                         <div class="text-sm text-warning-ink">Eligibility unresolved</div>
                                     @endif
                                     <div class="ui-table-secondary max-w-56 truncate" title="{{ $detail->position_snapshot }}">{{ $detail->position_snapshot }}</div>
+                                    @if ($run->isEditable() && $detail->input_confirmed_at === null)
+                                        @php($copied = $detail->earnings->where('from_assignment', false)->map(fn ($line) => $line->earning_name_snapshot.' ₱'.number_format((float) $line->amount, 2))
+                                            ->concat($detail->deductions->where('from_assignment', false)->reject(fn ($line) => $line->deductionType?->is_statutory)->map(fn ($line) => $line->deduction_name_snapshot.' ₱'.number_format((float) $line->amount, 2))))
+                                        @if ($copied->isNotEmpty())
+                                            <div class="max-w-56 text-sm text-warning-ink">Copied from an earlier run, check: {{ $copied->implode(', ') }}</div>
+                                        @endif
+                                    @endif
                                     <button type="button" class="ui-button ui-button-secondary ui-button-compact ui-row-toggle" data-row-toggle aria-expanded="false"><span data-toggle-label>Show figures</span><span class="sr-only"> for {{ $detail->employee_name_snapshot }}</span></button>
                                 </td>
                                 <td class="ui-row-summary ui-row-status w-48">

@@ -6,6 +6,8 @@ use App\Models\CompensationProfile;
 use App\Models\ContributionRate;
 use App\Models\DeductionType;
 use App\Models\EarningType;
+use App\Models\EmployeeDeductionAssignment;
+use App\Models\EmployeeEarningAssignment;
 use App\Models\PayrollDetail;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
@@ -67,7 +69,7 @@ class PayrollRunCarryForwardTest extends TestCase
         $this->assertSame('Approved summary HR-123', $copy->input_reference);
         $this->assertNull($copy->input_recorded_by);
         $this->assertSame('INPUT_REQUIRED', $copy->payroll_status);
-        $this->assertTrue($copy->manual_adjustments);
+        $this->assertFalse($copy->manual_adjustments);
         $this->assertSame('500.00', $copy->earnings()->sole()->amount);
         $this->assertSame('100.00', $copy->deductions()->sole()->amount);
         $this->assertSame('200.00', $copy->employerContributions()->sole()->amount);
@@ -121,6 +123,152 @@ class PayrollRunCarryForwardTest extends TestCase
         $this->assertNull($run->details()->sole()->input_confirmed_at);
         $this->postJson(route('payroll-runs.submit', $run))->assertUnprocessable();
         $this->assertSame('DRAFT', $run->fresh()->status);
+    }
+
+    /** A finalized January with one employee on a 40,000 salary, ready to be copied into February. */
+    private function finalizedJanuary(): PayrollDetail
+    {
+        $this->signInOfficer();
+        $this->seed([DeductionTypeSeeder::class, StatutoryConfigSeeder::class]);
+        $january = PayrollPeriod::factory()->create(['start_date' => '2026-01-01', 'end_date' => '2026-01-31']);
+        $run = PayrollRun::factory()->create(['payroll_period_id' => $january->getKey(), 'status' => 'FINALIZED', 'finalized_at' => '2026-01-31 12:00:00']);
+        $detail = PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey()]);
+        CompensationProfile::factory()->create(['employment_id' => $detail->employment_id, 'basic_rate' => 40000, 'effective_from' => '2024-01-01']);
+
+        return $detail;
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function allowance(PayrollDetail $detail, EarningType $type, array $attributes): EmployeeEarningAssignment
+    {
+        return EmployeeEarningAssignment::create([
+            'employment_id' => $detail->employment_id, 'earning_type_id' => $type->getKey(),
+            'frequency' => 'MONTHLY', 'effective_from' => '2024-01-01', ...$attributes,
+        ]);
+    }
+
+    private function loanType(): DeductionType
+    {
+        return DeductionType::factory()->create(['is_statutory' => false, 'deduction_category' => 'LOAN']);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function loanAssignment(PayrollDetail $detail, DeductionType $type, array $attributes): EmployeeDeductionAssignment
+    {
+        return EmployeeDeductionAssignment::create([
+            'employment_id' => $detail->employment_id, 'deduction_type_id' => $type->getKey(),
+            'status' => 'ACTIVE', 'effective_from' => '2024-01-01', ...$attributes,
+        ]);
+    }
+
+    private function paidLine(PayrollDetail $detail, EarningType $type, float $amount, bool $fromAssignment = false): void
+    {
+        $detail->earnings()->create([
+            'earning_type_id' => $type->getKey(), 'earning_name_snapshot' => $type->earning_name,
+            'amount' => $amount, 'is_taxable' => false, 'from_assignment' => $fromAssignment,
+        ]);
+    }
+
+    private function createFebruary(array $attributes = []): PayrollRun
+    {
+        $february = PayrollPeriod::firstOrCreate(
+            ['start_date' => '2026-02-01', 'end_date' => '2026-02-28', 'payroll_type' => 'MONTHLY'],
+            ['period_name' => 'February 2026', 'pay_date' => '2026-02-28', 'status' => 'OPEN'],
+        );
+        $this->post(route('payroll-runs.store'), ['payroll_period_id' => $february->getKey(), 'run_type' => 'REGULAR', ...$attributes])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        return PayrollRun::where('payroll_period_id', $february->getKey())->orderByDesc('run_number')->firstOrFail();
+    }
+
+    public function test_a_new_period_uses_the_assignments_effective_now_instead_of_last_months_amounts(): void
+    {
+        $source = $this->finalizedJanuary();
+        $allowance = EarningType::factory()->create(['is_taxable' => false]);
+        $this->allowance($source, $allowance, ['amount' => 2000, 'effective_to' => '2026-01-31']);
+        $this->allowance($source, $allowance, ['amount' => 3500, 'effective_from' => '2026-02-01']);
+        $loan = $this->loanType();
+        $this->loanAssignment($source, $loan, ['amount' => 1500, 'effective_from' => '2026-02-01']);
+        $this->paidLine($source, $allowance, 2000, fromAssignment: true);
+
+        $copy = $this->createFebruary()->details()->sole();
+
+        $this->assertSame('3500.00', $copy->earnings()->sole()->amount);
+        $this->assertSame('1500.00', $copy->deductions()->where('deduction_type_id', $loan->getKey())->sole()->amount);
+        $this->assertSame('43500.00', $copy->gross_pay);
+        $this->assertSame((string) $copy->deductions()->sum('amount'), $copy->total_deductions);
+        $this->assertSame('INPUT_REQUIRED', $copy->payroll_status);
+        $this->assertFalse($copy->manual_adjustments);
+    }
+
+    public function test_a_percentage_assignment_follows_the_current_salary(): void
+    {
+        $source = $this->finalizedJanuary();
+        $allowance = EarningType::factory()->create(['is_taxable' => false]);
+        $this->allowance($source, $allowance, ['percentage' => 10]);
+        $this->paidLine($source, $allowance, 4000, fromAssignment: true);
+        CompensationProfile::where('employment_id', $source->employment_id)->update(['effective_to' => '2026-01-31']);
+        CompensationProfile::factory()->create(['employment_id' => $source->employment_id, 'basic_rate' => 50000, 'effective_from' => '2026-02-01']);
+
+        $copy = $this->createFebruary()->details()->sole();
+
+        $this->assertSame('50000.00', $copy->basic_pay);
+        $this->assertSame('5000.00', $copy->earnings()->sole()->amount);
+    }
+
+    public function test_a_line_entered_by_hand_is_carried_flagged_and_kept_on_recompute(): void
+    {
+        $source = $this->finalizedJanuary();
+        $allowance = EarningType::factory()->create(['earning_name' => 'Field Allowance', 'is_taxable' => false]);
+        $this->paidLine($source, $allowance, 750);
+        $run = $this->createFebruary();
+
+        $this->get(route('payroll-runs.show', $run))->assertOk()
+            ->assertSeeText('Copied from an earlier run, check: Field Allowance ₱750.00');
+
+        $this->post(route('payroll-runs.compute', $run))->assertSessionHasNoErrors();
+
+        $this->assertSame('750.00', $run->details()->sole()->earnings()->sole()->amount);
+    }
+
+    public function test_an_assignment_added_after_the_run_is_created_is_applied_on_recompute(): void
+    {
+        $source = $this->finalizedJanuary();
+        $run = $this->createFebruary();
+        $loan = $this->loanType();
+        $this->loanAssignment($source, $loan, ['amount' => 900]);
+
+        $this->post(route('payroll-runs.compute', $run))->assertSessionHasNoErrors();
+
+        $this->assertSame('900.00', $run->details()->sole()->deductions()->where('deduction_type_id', $loan->getKey())->sole()->amount);
+    }
+
+    public function test_a_line_from_an_assignment_that_was_since_deleted_is_not_carried(): void
+    {
+        $source = $this->finalizedJanuary();
+        $this->paidLine($source, EarningType::factory()->create(), 2000, fromAssignment: true);
+
+        $copy = $this->createFebruary()->details()->sole();
+
+        $this->assertSame(0, $copy->earnings()->count());
+    }
+
+    public function test_a_replacement_run_keeps_the_reviewed_amounts(): void
+    {
+        $source = $this->finalizedJanuary();
+        $allowance = EarningType::factory()->create(['is_taxable' => false]);
+        $assignment = $this->allowance($source, $allowance, ['amount' => 2000]);
+        $this->paidLine($source, $allowance, 2000, fromAssignment: true);
+        $original = $this->createFebruary();
+        $original->update(['status' => 'RETURNED']);
+        $original->approvals()->create(['approval_step' => 'RETURNED', 'action' => 'RETURNED', 'acted_by' => User::factory()->create()->getKey(), 'acted_at' => now()]);
+        $assignment->update(['amount' => 3500]);
+
+        $replacement = $this->createFebruary(['replaces_payroll_run_id' => $original->getKey(), 'replacement_reason' => 'Correct the days']);
+
+        $detail = $replacement->details()->sole();
+        $this->assertSame('2000.00', $detail->earnings()->sole()->amount);
+        $this->assertTrue($detail->manual_adjustments);
     }
 
     /** @return array<string, array{array<string, mixed>}> */

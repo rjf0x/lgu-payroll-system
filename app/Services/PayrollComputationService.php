@@ -98,13 +98,58 @@ class PayrollComputationService
         }, serialize: false);
     }
 
+    /**
+     * Bring a detail copied into a new period up to date with the salary and assignments
+     * effective now. It stays unconfirmed; lines entered by hand are kept as copied.
+     */
+    public function refreshCarriedDetail(PayrollDetail $detail, EmploymentRecord $employment, PayrollPeriod $period): void
+    {
+        $date = $this->compensationDate($employment, $period);
+        $profile = $this->effectiveCompensation($employment, $date);
+        if ($profile !== null) {
+            $detail->update([
+                'pay_basis_snapshot' => $profile->pay_basis,
+                'salary_rate_snapshot' => $this->rateFor($profile),
+                'basic_pay' => $this->basicPay($profile, $profile->pay_basis, (float) $profile->service_fraction, (float) $detail->payable_days),
+            ]);
+        }
+        $this->applyAssignments($detail, $employment, $date);
+        /* Without a salary there is nothing to total from; submission stays blocked until one is added. */
+        if ($profile !== null) {
+            $this->recomputeEditableTotals($detail, $period);
+        }
+    }
+
+    private function compensationDate(EmploymentRecord $employment, PayrollPeriod $period): string
+    {
+        return $employment->end_date !== null && $employment->end_date->lt($period->end_date)
+            ? $employment->end_date->toDateString()
+            : $period->end_date->toDateString();
+    }
+
+    /**
+     * Replace the lines that come from assignments with what is effective on the date.
+     * Lines of a type with no assignment were entered by hand and are left alone.
+     */
+    private function applyAssignments(PayrollDetail $detail, EmploymentRecord $employment, string $date): void
+    {
+        foreach ([
+            [$detail->earnings(), 'earning_type_id', EmployeeEarningAssignment::class],
+            [$detail->deductions(), 'deduction_type_id', EmployeeDeductionAssignment::class],
+        ] as [$lines, $typeKey, $assignments]) {
+            $lines->where(fn ($query) => $query->where('from_assignment', true)
+                ->orWhereIn($typeKey, $assignments::where('employment_id', $employment->getKey())->select($typeKey)))
+                ->delete();
+        }
+        $this->seedEarnings($detail, $employment, $date);
+        $this->seedDeductions($detail, $employment, $date);
+    }
+
     private function computeEditableDetail(PayrollRun $run, EmploymentRecord $employment, PayrollPeriod $period): PayrollDetail
     {
         $employment->load('employee');
         abort_unless($employment->employee !== null && $this->eligibility->overlaps($employment, $period), 422, 'Employment dates must overlap payroll coverage.');
-        $compensationDate = $employment->end_date !== null && $employment->end_date->lt($period->end_date)
-            ? $employment->end_date->toDateString()
-            : $period->end_date->toDateString();
+        $compensationDate = $this->compensationDate($employment, $period);
         $profile = $this->effectiveCompensation($employment, $compensationDate);
 
         $payBasis = $profile?->pay_basis ?? CompensationProfile::BASIS_MONTHLY;
@@ -159,10 +204,7 @@ class PayrollComputationService
             ]);
         }
         if ($run->run_type === 'REGULAR' && ! $detail->manual_adjustments) {
-            $detail->earnings()->delete();
-            $detail->deductions()->delete();
-            $this->seedEarnings($detail, $employment, $compensationDate);
-            $this->seedDeductions($detail, $employment, $compensationDate);
+            $this->applyAssignments($detail, $employment, $compensationDate);
         }
         foreach ($detail->earnings()->with(['earningType' => fn ($query) => $query->sharedLock()])->lockForUpdate()->get() as $earning) {
             if ($earning->earningType !== null) {
@@ -387,7 +429,7 @@ class PayrollComputationService
     private function financialContext(PayrollDetail $detail, PayrollPeriod $period): array
     {
         $employment = $detail->employmentRecord()->sharedLock()->firstOrFail();
-        $date = $employment->end_date !== null && $employment->end_date->lt($period->end_date) ? $employment->end_date->toDateString() : $period->end_date->toDateString();
+        $date = $this->compensationDate($employment, $period);
         $rates = collect([ContributionRate::TYPE_GSIS, ContributionRate::TYPE_PHILHEALTH, ContributionRate::TYPE_PAGIBIG])
             ->mapWithKeys(fn (string $name): array => [$name => $this->effectiveContributionRate($name, $period)]);
         $deductionTypes = collect(['GSIS Contribution', 'PhilHealth Contribution', 'Pag-IBIG Contribution', 'Withholding Tax'])
@@ -622,6 +664,7 @@ class PayrollComputationService
                 'earning_name_snapshot' => $assignment->earningType->earning_name,
                 'amount' => $amount,
                 'is_taxable' => (bool) $assignment->earningType->is_taxable,
+                'from_assignment' => true,
             ]);
         }
     }
@@ -655,6 +698,7 @@ class PayrollComputationService
                 'deduction_type_id' => $type->deduction_type_id,
                 'deduction_name_snapshot' => $type->deduction_name,
                 'amount' => $amount,
+                'from_assignment' => true,
             ]);
         }
     }

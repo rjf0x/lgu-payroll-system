@@ -7,7 +7,8 @@ Audit date: 28 December 2026, at commit `8b9af4c`. No application source was cha
 | Finding | Status |
 |---|---|
 | 1 and 3 | Fixed after this audit. Submission of a regular run now requires every active employee to be included or excluded with a reason, and Compute skips exclusions. |
-| All others | Open |
+| 2 | Fixed after this audit. A new period rebuilds assignment-based lines from the assignments effective now and flags hand-entered ones. Runs created before the fix keep their copied amounts. |
+| All others, including 11 | Open |
 
 The findings below describe the code as audited. Two limits remain from the fix: the check runs at submission only, and employees already omitted from a finalized run still cannot be paid through the app.
 
@@ -52,6 +53,7 @@ Findings 1–9 and the query counts were reproduced with temporary PHPUnit tests
 | 8 | Medium | Last month's inputs can be confirmed with one click |
 | 9 | Medium | The replacement dropdown shows the wrong run number |
 | 10 | Medium | The reviewer cannot see where a run came from |
+| 11 | Critical | A new employee's percentage-based assignment is never applied (added after the audit) |
 
 ### 1. New hires can be left out of a submitted run (Critical)
 
@@ -172,6 +174,16 @@ Findings 1–9 and the query counts were reproduced with temporary PHPUnit tests
 **Why fix it:** reviewers cannot check what they are approving.
 
 **Recommendation:** store the source run and show it, with any replacement link and reason, on the run page.
+
+### 11. A new employee's percentage-based assignment is never applied (Critical, found while fixing finding 2)
+
+**Where:** `app/Services/PayrollComputationService.php` (assignment seeding), `app/Http/Controllers/PayrollDetailController.php` (`update`)
+
+**What happens:** Compute runs before payable days are entered, so basic pay is zero and a percentage line comes to zero and is skipped. Saving the days marks the detail as manually adjusted, so the line is never added.
+
+**Reproduce:** give a new employee a 10% allowance, compute the run, enter 22 payable days and save. There is no allowance line, Recompute does not add it, and the run can be submitted.
+
+**Why fix it:** the employee is underpaid, or under-deducted, with no warning. It must be fixed before or with finding 8, which would blank payable days and cause the same thing for copied employees.
 
 ## Lower priority
 

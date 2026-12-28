@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'deduction_name_snapshot',
     'amount',
     'remarks',
+    'from_assignment',
 ])]
+/* Provenance only: left out of serialization so calculation fingerprints do not depend on it. */
+#[Hidden(['from_assignment'])]
 class PayrollDeduction extends Model
 {
     use HasFactory;
@@ -29,6 +33,7 @@ class PayrollDeduction extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'from_assignment' => 'boolean',
         ];
     }
 
