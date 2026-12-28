@@ -53,6 +53,19 @@ class PayrollDetail extends Model
     protected $primaryKey = 'payroll_detail_id';
 
     /**
+     * Monthly net pay as paid in two halves; an odd centavo goes to the last quincena.
+     *
+     * @return array{first: float, last: float}
+     */
+    public function quincenaNetPay(): array
+    {
+        $cents = (int) round((float) $this->net_pay * 100);
+        $first = intdiv($cents, 2);
+
+        return ['first' => $first / 100, 'last' => ($cents - $first) / 100];
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

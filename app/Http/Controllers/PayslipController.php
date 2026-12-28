@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GeneratePayslips;
+use App\Models\PayrollDetail;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
 use App\Services\PayrollRegisterService;
@@ -21,6 +22,7 @@ class PayslipController extends Controller
         return view('payslips.index', [
             'run' => $payrollRun,
             'canGenerate' => $payrollRun->status === PayrollRun::STATUS_FINALIZED,
+            'canPrint' => $payrollRun->details->contains(fn (PayrollDetail $detail): bool => $detail->payslip?->isViewableFor($payrollRun) === true),
         ]);
     }
 
@@ -59,7 +61,29 @@ class PayslipController extends Controller
             $run->load('payrollPeriod');
             $payslip->payrollDetail->setRelation('payrollRun', $run);
 
-            return response()->view('payslips.show', compact('payslip', 'register'))
+            return response()->view('payslips.show', compact('payslip', 'register', 'run'))
+                ->header('Cache-Control', 'private, no-store, max-age=0');
+        });
+    }
+
+    public function printAll(PayrollRun $payrollRun, PayrollRegisterService $register): Response
+    {
+        return DB::transaction(function () use ($payrollRun, $register): Response {
+            $run = PayrollRun::query()->lockForUpdate()->findOrFail($payrollRun->getKey());
+            $run->load([
+                'payrollPeriod',
+                'details.payslip',
+                'details.earnings',
+                'details.deductions',
+                'details.employerContributions',
+            ]);
+            $payslips = $run->details
+                ->filter(fn (PayrollDetail $detail): bool => $detail->payslip?->isViewableFor($run) === true)
+                ->map(fn (PayrollDetail $detail): Payslip => $detail->payslip->setRelation('payrollDetail', $detail->setRelation('payrollRun', $run)))
+                ->values();
+            abort_if($payslips->isEmpty(), 422, 'This payroll run has no published payslips to print.');
+
+            return response()->view('payslips.batch', compact('run', 'payslips', 'register'))
                 ->header('Cache-Control', 'private, no-store, max-age=0');
         });
     }

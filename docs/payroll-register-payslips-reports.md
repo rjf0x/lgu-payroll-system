@@ -44,6 +44,8 @@ NTHP Before LBP · LBP Loan Deduction · Net Take Home Pay`
 - **Generated only for `FINALIZED` runs.** Generation creates one `Payslip` per detail that
   lacks one (or regenerates a withdrawn one), numbered `PS-<YYYYMM>-<employee_number>`,
   and publishes it immediately (`publication_status = PUBLISHED`, `published_at`).
+- Payslips print two to an A4 portrait sheet (one per half) from **Print all**. The location and
+  signing officer come from System settings; net pay is also shown split into two quincenas.
 - The **payslip view** is a printable document (separate `layouts/print`) showing earnings,
   deductions, NTHP, LBP, net pay, and employer contributions.
 - Returning or rejecting payroll sets `publication_status = WITHDRAWN`.

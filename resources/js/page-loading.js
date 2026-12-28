@@ -5,7 +5,7 @@ export function pageKind(destination, dashboardUrl) {
     if (path === 'dashboard') { return 'dashboard'; }
     if (/(^|\/)(create|edit)$/.test(path) || path === 'system-settings') { return 'form'; }
     if (/\/payslips$/.test(path)) { return 'table'; }
-    if (/^reports(?:\/|$)/.test(path) || /\/(summary|deductions|register)$/.test(path) || /^payslips\/[^/]+$/.test(path)) { return 'report'; }
+    if (/^reports(?:\/|$)/.test(path) || /\/(summary|deductions|register)$/.test(path) || /(^payslips\/[^/]+|\/payslips\/print)$/.test(path)) { return 'report'; }
     return /\/\d+(?:\/|$)/.test(path) ? 'detail' : 'table';
 }
 

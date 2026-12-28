@@ -183,7 +183,7 @@ class PayrollOutputTest extends TestCase
             ->assertOk()
             ->assertSee('data-page-loader data-current-kind="report"', false)
             ->assertSee('data-page-content', false)
-            ->assertSee('Net Take-Home Pay')->assertSee('Print or save as PDF');
+            ->assertSee('PAYROLL PAYMENT SLIP')->assertSee('Net Pay')->assertSee('Print or save as PDF');
 
         $this->assertSame('PUBLISHED', $payslip->fresh()->publication_status);
         $this->assertNotNull($payslip->fresh()->published_at);

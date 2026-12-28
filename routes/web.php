@@ -160,6 +160,8 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
             ->whereNumber('payroll_run')->name('payroll-runs.register');
         Route::get('payroll-runs/{payroll_run}/payslips', [PayslipController::class, 'index'])
             ->whereNumber('payroll_run')->name('payroll-runs.payslips');
+        Route::get('payroll-runs/{payroll_run}/payslips/print', [PayslipController::class, 'printAll'])
+            ->whereNumber('payroll_run')->name('payroll-runs.payslips.print');
         Route::get('payslips/{payslip}', [PayslipController::class, 'show'])->name('payslips.show');
         Route::get('payroll-runs/{payroll_run}/summary', [ReportController::class, 'summary'])
             ->whereNumber('payroll_run')->name('reports.payroll-summary');

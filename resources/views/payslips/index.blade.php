@@ -8,6 +8,9 @@
         <p class="text-sm text-muted">Generation publishes payslips immediately after payroll is finalized.</p>
         <div class="flex flex-wrap gap-3">
             <x-button icon="back" variant="secondary" href="{{ route('payroll-runs.show', $run) }}">Back to run</x-button>
+            @if ($canPrint)
+                <x-button icon="print" variant="secondary" href="{{ route('payroll-runs.payslips.print', $run) }}">Print all (2 per sheet)</x-button>
+            @endif
             @can('reports.generate')
                 <form method="POST" action="{{ route('payroll-runs.payslips.generate', $run) }}" data-submit-feedback>
                     @csrf

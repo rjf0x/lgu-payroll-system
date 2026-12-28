@@ -11,6 +11,10 @@
             <x-form.input name="settings[system_name]" label="System name" :value="$settings['system_name']" maxlength="150" required />
             <x-form.input name="settings[organization_name]" label="Organization name" :value="$settings['organization_name']" maxlength="150" required />
             <x-form.input name="settings[support_email]" label="Support email" type="email" :value="$settings['support_email']" maxlength="150" hint="Contact address for system support. This does not change email delivery configuration." />
+            <h2 class="text-lg font-semibold">Payslip details</h2>
+            <x-form.input name="settings[organization_address]" label="Location" :value="$settings['organization_address']" maxlength="200" hint="Printed under the organization name on payslips." />
+            <x-form.input name="settings[payslip_signatory_name]" label="Authorized officer" :value="$settings['payslip_signatory_name']" maxlength="150" hint="Printed name above the signature caption. Leave blank to write it by hand." />
+            <x-form.input name="settings[payslip_signatory_designation]" label="Officer designation" :value="$settings['payslip_signatory_designation']" maxlength="150" />
             <x-button icon="save" type="submit" variant="primary">Save settings</x-button>
         </form>
         <x-card heading="Enforced configuration">

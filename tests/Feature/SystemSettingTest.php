@@ -48,11 +48,12 @@ class SystemSettingTest extends TestCase
     public function test_administrator_saves_allowed_settings_and_changes_are_audited_and_displayed(): void
     {
         $user = $this->userWithRole(Role::ADMIN);
-        $values = ['system_name' => 'Municipal Payroll', 'organization_name' => 'Example Municipality', 'support_email' => 'support@example.test'];
+        $values = ['system_name' => 'Municipal Payroll', 'organization_name' => 'Example Municipality', 'support_email' => 'support@example.test', 'payslip_signatory_name' => 'Juana Reyes'];
 
         $this->actingAs($user)->put(route('system-settings.update'), ['settings' => $values])->assertRedirect(route('system-settings.edit'));
 
         $this->assertDatabaseHas('system_settings', ['setting_key' => 'system_name', 'value' => 'Municipal Payroll']);
+        $this->assertDatabaseHas('system_settings', ['setting_key' => 'payslip_signatory_name', 'value' => 'Juana Reyes']);
         $audit = AuditLog::where('action', 'SETTINGS_UPDATED')->firstOrFail();
         $this->assertSame('LGU Payroll System', $audit->old_values['system_name']);
         $this->assertSame('Municipal Payroll', $audit->new_values['system_name']);

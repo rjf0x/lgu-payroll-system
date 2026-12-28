@@ -8,6 +8,7 @@ use App\Models\PayrollDetail;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
 use App\Models\Role;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\PayslipGenerationService;
 use Database\Seeders\DatabaseSeeder;
@@ -56,6 +57,48 @@ class PayslipLifecycleTest extends TestCase
         $this->postJson(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertRedirect()->assertSessionHas('error');
 
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
+    }
+
+    public function test_printing_a_run_includes_every_published_payslip_and_no_withdrawn_one(): void
+    {
+        $officer = $this->userWithRole();
+        $published = $this->payslip(PayrollRun::STATUS_FINALIZED);
+        $run = $published->payrollDetail->payrollRun;
+        foreach (['PS-SECOND' => Payslip::STATUS_PUBLISHED, 'PS-WITHDRAWN' => Payslip::STATUS_WITHDRAWN] as $number => $status) {
+            PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey(), 'employee_number_snapshot' => $number])
+                ->payslip()->create(['payslip_number' => $number, 'generated_at' => now(), 'published_at' => now(), 'publication_status' => $status]);
+        }
+
+        $this->actingAs($officer)->get(route('payroll-runs.payslips', $run))->assertOk()->assertSee(route('payroll-runs.payslips.print', $run));
+        $this->get(route('payroll-runs.payslips.print', $run))
+            ->assertOk()->assertSee($published->payslip_number)->assertSee('PS-SECOND')->assertDontSee('PS-WITHDRAWN')
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_a_run_without_published_payslips_or_an_unauthorized_user_cannot_print_them(): void
+    {
+        $officer = $this->userWithRole();
+        $run = $this->payslip()->payrollDetail->payrollRun;
+
+        $this->get(route('payroll-runs.payslips.print', $run))->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get(route('payroll-runs.payslips.print', $run))->assertForbidden();
+        $this->actingAs($officer)->getJson(route('payroll-runs.payslips.print', $run))->assertUnprocessable();
+        $this->get(route('payroll-runs.payslips', $run))->assertOk()->assertDontSee(route('payroll-runs.payslips.print', $run));
+    }
+
+    public function test_the_payment_slip_shows_totals_quincenas_and_the_configured_signatory(): void
+    {
+        $officer = $this->userWithRole();
+        foreach (['organization_address' => 'Sample Town, Sample Province', 'payslip_signatory_name' => 'Juana Reyes', 'payslip_signatory_designation' => 'Municipal Accountant'] as $key => $value) {
+            SystemSetting::updateOrCreate(['setting_key' => $key], ['value' => $value]);
+        }
+        $payslip = $this->payslip(PayrollRun::STATUS_FINALIZED);
+        $payslip->payrollDetail->update(['gross_pay' => 45000, 'total_deductions' => 5000, 'lbp_loan_deduction' => 1000, 'net_pay' => 39000.01]);
+
+        $this->actingAs($officer)->get(route('payslips.show', $payslip))->assertOk()
+            ->assertSeeInOrder(['Sample Town, Sample Province', 'PAYROLL PAYMENT SLIP', 'Amount Accrued', '45,000.00', 'Total Deductions', '6,000.00', '39,000.01'])
+            ->assertSeeInOrder(['First Quincena', '19,500.00', 'Last Quincena', '19,500.01'])
+            ->assertSeeInOrder(['Certified correct', 'Juana Reyes', 'Municipal Accountant']);
     }
 
     public function test_the_migration_retires_preview_payslips(): void

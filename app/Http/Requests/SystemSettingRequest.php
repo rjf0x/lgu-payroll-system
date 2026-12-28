@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\SystemSetting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,10 +24,13 @@ class SystemSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'settings' => ['required', 'array:system_name,organization_name,support_email'],
+            'settings' => ['required', 'array:'.implode(',', array_keys(SystemSetting::DEFAULTS))],
             'settings.system_name' => ['required', 'string', 'max:150'],
             'settings.organization_name' => ['required', 'string', 'max:150'],
             'settings.support_email' => ['nullable', 'email', 'max:150'],
+            'settings.organization_address' => ['nullable', 'string', 'max:200'],
+            'settings.payslip_signatory_name' => ['nullable', 'string', 'max:150'],
+            'settings.payslip_signatory_designation' => ['nullable', 'string', 'max:150'],
         ];
     }
 }

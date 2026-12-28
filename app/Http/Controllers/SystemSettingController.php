@@ -20,7 +20,7 @@ class SystemSettingController extends Controller
     {
         DB::transaction(function () use ($request, $audit): void {
             $oldValues = SystemSetting::whereIn('setting_key', array_keys(SystemSetting::DEFAULTS))->orderBy('setting_key')->lockForUpdate()->pluck('value', 'setting_key')->all();
-            $values = $request->validated('settings') + ['support_email' => null];
+            $values = $request->validated('settings') + array_diff_key(SystemSetting::DEFAULTS, ['system_name' => true, 'organization_name' => true]);
             foreach ($values as $key => $value) {
                 SystemSetting::updateOrCreate(['setting_key' => $key], ['value' => $value]);
             }
