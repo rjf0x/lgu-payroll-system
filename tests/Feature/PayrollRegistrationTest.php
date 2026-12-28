@@ -192,7 +192,7 @@ class PayrollRegistrationTest extends TestCase
 
         $this->assertSame(PayrollRegistration::CONFIRMED, $registration->fresh()->status);
         $this->assertSame($evidence['transaction_hash'], $registration->fresh()->transaction_hash);
-        $this->assertSame($evidence, $registration->fresh()->evidence);
+        $this->assertSameFields($evidence, $registration->fresh()->evidence);
         $this->assertDatabaseHas('audit_logs', ['action' => 'PAYROLL_REGISTRATION_CONFIRMED']);
         Http::assertSentCount(2);
     }
@@ -311,7 +311,7 @@ class PayrollRegistrationTest extends TestCase
         app(PayrollRegistrationService::class)->synchronize($registration->getKey());
 
         $this->assertSame(PayrollRegistration::FAILED, $registration->fresh()->status);
-        $this->assertSame($failure, $registration->fresh()->evidence);
+        $this->assertSameFields($failure, $registration->fresh()->evidence);
         $this->assertNull($registration->fresh()->next_attempt_at);
         Http::assertSentCount(2);
     }
@@ -487,5 +487,19 @@ class PayrollRegistrationTest extends TestCase
             'chain_id' => '1337', 'genesis_hash' => '0x'.str_repeat('a', 64), 'contract_address' => '0x'.str_repeat('b', 40),
             'transaction_hash' => '0x'.str_repeat('e', 64), 'block_hash' => '0x'.str_repeat('f', 64),
             'block_number' => 11, 'registered_at' => '1794193200', 'registrar' => '0x'.str_repeat('d', 40)];
+    }
+
+    /**
+     * MySQL reorders the keys of a JSON column, so ignore order while keeping values and types strict.
+     *
+     * @param  array<string, mixed>  $expected
+     * @param  array<string, mixed>|null  $actual
+     */
+    private function assertSameFields(array $expected, ?array $actual): void
+    {
+        $this->assertIsArray($actual);
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
     }
 }

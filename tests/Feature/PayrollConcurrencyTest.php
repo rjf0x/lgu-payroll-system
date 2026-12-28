@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\PayrollComputationService;
 use Database\Seeders\DeductionTypeSeeder;
 use Database\Seeders\StatutoryConfigSeeder;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Process\Process;
@@ -20,6 +21,9 @@ use Tests\TestCase;
 #[Group('mysql')]
 class PayrollConcurrencyTest extends TestCase
 {
+    /* The worker processes need committed rows, so no wrapping transaction. This trait also clears them afterwards. */
+    use DatabaseMigrations;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,8 +31,6 @@ class PayrollConcurrencyTest extends TestCase
         if (DB::getDriverName() !== 'mysql') {
             $this->markTestSkipped('Requires an isolated lgu_payroll_qa_ MySQL database.');
         }
-
-        $this->artisan('migrate:fresh', ['--force' => true])->assertExitCode(0);
     }
 
     public function test_parallel_reviewers_cannot_approve_the_same_run_twice(): void
