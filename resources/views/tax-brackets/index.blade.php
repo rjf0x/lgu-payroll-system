@@ -11,7 +11,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$brackets" />
+        <x-list-filters :action="route('tax-brackets.index')" label="Search tax type or frequency" :filters="$filters" />
+        <x-results :items="$brackets" :filtered="array_filter($filters) !== []" />
         <x-table label="Tax Brackets records" :compact="true">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -40,7 +41,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No tax brackets.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No tax brackets match your search.' : 'No tax brackets.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

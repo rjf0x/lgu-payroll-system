@@ -13,7 +13,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$positions" />
+        <x-list-filters :action="route('positions.index')" label="Search title, code or department" :filters="$filters" :statuses="['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive']" />
+        <x-results :items="$positions" :filtered="array_filter($filters) !== []" />
         <x-table label="Positions records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -42,7 +43,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No positions yet.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No positions match your search.' : 'No positions yet.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

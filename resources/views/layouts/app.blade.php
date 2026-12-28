@@ -20,7 +20,7 @@
                     <x-basey-seal class="size-11" />
                     <div class="min-w-0">
                         <p id="navigation-title" class="break-words text-sm font-semibold leading-5">{{ $systemSettings['system_name'] }}</p>
-                        <p class="mt-1 break-words text-[0.7rem] font-medium uppercase tracking-[0.12em] text-gold-soft">{{ $systemSettings['organization_name'] }}</p>
+                        <p class="mt-1 break-words text-xs font-medium uppercase tracking-[0.12em] text-gold-soft">{{ $systemSettings['organization_name'] }}</p>
                     </div>
                 </a>
                 <button id="navigation-close" type="button" hidden aria-label="Close navigation" class="ui-button ui-button-ghost w-10 px-0 text-white hover:bg-surface/10 lg:hidden">
@@ -52,25 +52,27 @@
         </div>
     </details>
     <div id="app-workspace" class="flex min-w-0 flex-1 flex-col">
-        <header class="app-header sticky top-0 z-20 flex min-h-20 flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
+        <header class="app-header sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:gap-4 sm:px-6 lg:min-h-20 lg:flex-wrap lg:px-8 lg:py-3">
             <button id="navigation-open" type="button" hidden aria-label="Open navigation" aria-controls="navigation-panel" aria-expanded="false" class="ui-button ui-button-secondary no-print px-3 lg:hidden">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-                <span>Menu</span>
+                <span class="sr-only sm:not-sr-only">Menu</span>
             </button>
-            <div class="min-w-0 flex-1 basis-[calc(100%_-_7rem)] lg:min-w-48 lg:basis-0">
-                <p class="hidden text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-brand sm:block">Municipal Accounting Office<span class="lg:hidden"> · {{ $systemSettings['organization_name'] }}</span></p>
-                <h1 class="break-words text-lg font-semibold tracking-tight sm:text-2xl">@yield('heading', 'Dashboard')</h1>
+            <div class="min-w-0 flex-1 lg:min-w-48 lg:basis-0">
+                <p class="hidden text-xs font-semibold uppercase tracking-[0.16em] text-brand lg:block">Municipal Accounting Office<span class="lg:hidden"> · {{ $systemSettings['organization_name'] }}</span></p>
+                <h1 class="line-clamp-2 break-words text-base font-semibold leading-tight tracking-tight sm:text-xl xl:line-clamp-none xl:text-2xl xl:leading-normal">@yield('heading', 'Dashboard')</h1>
             </div>
-            <div id="besu-status" data-status-url="{{ route('blockchain.status') }}" role="status" aria-live="polite" aria-atomic="true" title="Node connection only. Check a payroll registration for confirmation and integrity." class="ui-status-chip no-print max-w-full">
+            <div id="besu-status" data-status-url="{{ route('blockchain.status') }}" role="status" aria-live="polite" aria-atomic="true" title="Node connection only. Check a payroll registration for confirmation and integrity." class="ui-status-chip no-print shrink-0">
                 <span data-besu-dot aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full bg-muted"></span>
-                <span><span class="hidden sm:inline">Hyperledger </span>Besu: <span data-besu-label>Node status unavailable</span></span>
+                <span class="sr-only xl:not-sr-only"><span class="hidden 2xl:inline">Hyperledger </span>Besu: <span data-besu-label>Node status unavailable</span></span>
+                <span aria-hidden="true" class="ui-besu-short xl:hidden"></span>
             </div>
-            <div class="no-print flex w-full min-w-0 items-center justify-end gap-3 border-t border-line pt-3 md:w-auto md:border-0 md:pt-0">
+            <div class="no-print flex shrink-0 items-center justify-end gap-2 sm:gap-3">
                 <details id="header-activity" class="relative shrink-0">
                     <summary aria-label="Activity shortcuts" title="Activity shortcuts" class="ui-button ui-button-ghost w-10 list-none px-0 [&::-webkit-details-marker]:hidden">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
                     </summary>
-                    <div class="absolute left-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-4 shadow-lg md:left-auto md:right-0">
+                    <div class="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-4 shadow-lg">
+                        <p class="mb-3 break-words border-b border-line pb-3 text-sm text-ink xl:hidden">Signed in as <strong>{{ auth()->user()->username }}</strong><span class="block text-xs text-muted">{{ auth()->user()->roles->pluck('role_name')->implode(', ') ?: 'No role assigned' }}</span></p>
                         <h2 class="text-sm font-semibold text-navy">Activity shortcuts</h2>
                         <p class="mb-2 mt-1 text-xs text-muted">Open a queue to see its current status.</p>
                         <nav aria-label="Activity shortcuts" class="flex flex-col gap-1 text-sm">
@@ -82,19 +84,23 @@
                             @endcan
                             <a href="{{ route('dashboard') }}" class="flex min-h-11 items-center rounded-lg px-3 font-semibold text-brand hover:bg-brand-soft">Dashboard overview</a>
                         </nav>
+                        <form method="POST" action="{{ route('logout') }}" class="mt-3 border-t border-line pt-3 sm:hidden">
+                            @csrf
+                            <x-button icon="logout" type="submit" class="w-full">Logout</x-button>
+                        </form>
                     </div>
                 </details>
-                <div id="header-profile" class="flex min-w-0 flex-1 items-center gap-3 border-l border-line pl-3 md:flex-none">
+                <div id="header-profile" class="hidden min-w-0 items-center gap-3 border-l border-line pl-3 sm:flex">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-navy ring-1 ring-inset ring-brand-border" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->username, 0, 1)) }}</span>
-                    <div class="min-w-0 md:max-w-48">
+                    <div class="hidden min-w-0 max-w-48 xl:block">
                         <p class="truncate text-sm font-semibold text-ink" title="{{ auth()->user()->username }}">{{ auth()->user()->username }}</p>
                         <p class="truncate text-xs text-muted" title="{{ auth()->user()->roles->pluck('role_name')->implode(', ') ?: 'No role assigned' }}">{{ auth()->user()->roles->pluck('role_name')->implode(', ') ?: 'No role assigned' }}</p>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                <form method="POST" action="{{ route('logout') }}" class="hidden shrink-0 sm:block">
                     @csrf
                     <x-button icon="logout" type="submit" aria-label="Logout" class="gap-2 px-3">
-                        <span class="hidden sm:inline">Logout</span>
+                        <span class="hidden lg:inline">Logout</span>
                     </x-button>
                 </form>
             </div>

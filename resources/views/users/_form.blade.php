@@ -28,6 +28,7 @@
         <x-form.select
             name="employee_id"
             label="Linked Employee"
+            searchable
             :options="$employees->mapWithKeys(fn ($e) => [$e->employee_id => $e->employee_number.' — '.$e->full_name])"
             :selected="$account->employee_id"
             placeholder="— none —"

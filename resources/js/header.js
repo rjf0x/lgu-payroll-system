@@ -51,10 +51,12 @@ if (besuStatus) {
                 throw new Error('Invalid connection status');
             }
             label.textContent = status.connected ? 'Node connected' : 'Node unavailable';
+            besuStatus.dataset.state = status.connected ? 'connected' : 'unavailable';
             dot.classList.remove('bg-muted', 'bg-success', 'bg-danger');
             dot.classList.add(status.connected ? 'bg-success' : 'bg-danger');
         } catch {
             label.textContent = 'Node status unavailable';
+            besuStatus.dataset.state = 'unknown';
             dot.classList.remove('bg-success', 'bg-danger');
             dot.classList.add('bg-muted');
         } finally {

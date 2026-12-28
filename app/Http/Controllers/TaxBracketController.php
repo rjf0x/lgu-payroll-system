@@ -4,21 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TaxBracketRequest;
 use App\Models\TaxBracket;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TaxBracketController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
         $brackets = TaxBracket::query()
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['tax_type', 'pay_frequency']))
             ->orderBy('tax_type')
             ->orderBy('effective_from')
             ->orderBy('minimum_income')
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
-        return view('tax-brackets.index', compact('brackets'));
+        return view('tax-brackets.index', compact('brackets', 'filters'));
     }
 
     public function create(): View
@@ -32,6 +38,8 @@ class TaxBracketController extends Controller
                 'marginal_tax_rate' => 0,
                 'effective_from' => now()->startOfYear()->toDateString(),
             ]),
+            'taxTypes' => TaxBracket::query()->distinct()->orderBy('tax_type')->pluck('tax_type'),
+            'payFrequencies' => TaxBracket::query()->distinct()->orderBy('pay_frequency')->pluck('pay_frequency'),
         ]);
     }
 
@@ -44,7 +52,11 @@ class TaxBracketController extends Controller
 
     public function edit(TaxBracket $taxBracket): View
     {
-        return view('tax-brackets.edit', ['bracket' => $taxBracket]);
+        return view('tax-brackets.edit', [
+            'bracket' => $taxBracket,
+            'taxTypes' => TaxBracket::query()->distinct()->orderBy('tax_type')->pluck('tax_type'),
+            'payFrequencies' => TaxBracket::query()->distinct()->orderBy('pay_frequency')->pluck('pay_frequency'),
+        ]);
     }
 
     public function update(TaxBracketRequest $request, TaxBracket $taxBracket, MasterDataMutationService $mutations): RedirectResponse

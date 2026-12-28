@@ -8,26 +8,35 @@ use App\Models\Employee;
 use App\Models\EmployeeDeductionAssignment;
 use App\Models\EmploymentRecord;
 use App\Services\EmployeeWorkspaceContext;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EmployeeDeductionAssignmentController extends Controller
 {
     public function __construct(private readonly EmployeeWorkspaceContext $workspace) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['ACTIVE', 'INACTIVE'])],
+        ]);
         $employeeId = $this->workspace->employeeId();
         $filterEmployee = $employeeId !== null ? Employee::findOrFail($employeeId) : null;
 
         $assignments = EmployeeDeductionAssignment::query()
             ->with(['employmentRecord.employee', 'employmentRecord.position', 'deductionType'])
             ->when($employeeId !== null, fn ($query) => $query->whereHas('employmentRecord', fn ($employment) => $employment->where('employee_id', $employeeId)))
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['employmentRecord.employee.first_name', 'employmentRecord.employee.middle_name', 'employmentRecord.employee.last_name', 'employmentRecord.employee.employee_number', 'deductionType.deduction_name', 'reference_number']))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderByDesc('effective_from')
             ->paginate(15)->withQueryString();
 
-        return view('employee-deduction-assignments.index', compact('assignments', 'filterEmployee'));
+        return view('employee-deduction-assignments.index', compact('assignments', 'filterEmployee', 'filters'));
     }
 
     public function create(): View

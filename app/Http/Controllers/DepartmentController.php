@@ -4,20 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\DepartmentRequest;
 use App\Models\Department;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DepartmentController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['ACTIVE', 'INACTIVE'])],
+        ]);
         $departments = Department::query()
             ->withCount('positions')
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['department_name', 'department_code']))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->orderBy('department_name')
-            ->paginate(15);
+            ->paginate(15)->withQueryString();
 
-        return view('departments.index', compact('departments'));
+        return view('departments.index', compact('departments', 'filters'));
     }
 
     public function create(): View

@@ -8,6 +8,7 @@
     'step' => null,
     'id' => null,
     'hint' => null,
+    'suggestions' => [],
 ])
 
 @php
@@ -30,10 +31,20 @@
         value="{{ old($errorKey, $value) }}"
         @if ($required) required @endif
         @if ($step) step="{{ $step }}" @endif
+        @if (count($suggestions) > 0) list="{{ $fieldId }}-suggestions" @endif
         aria-invalid="{{ $errors->has($errorKey) ? 'true' : 'false' }}"
         @if ($description !== '') aria-describedby="{{ $description }}" @endif
         {{ $attributes->except(['aria-describedby', 'aria-invalid'])->class(['ui-field']) }}
     >
+
+    @if (count($suggestions) > 0)
+        {{-- Offers values already in use so spelling variants do not split them; anything may still be typed. --}}
+        <datalist id="{{ $fieldId }}-suggestions">
+            @foreach ($suggestions as $suggestion)
+                <option value="{{ $suggestion }}">{{ \App\Services\DisplayLabel::for($suggestion) }}</option>
+            @endforeach
+        </datalist>
+    @endif
 
     <x-form.feedback :name="$errorKey" :id="$fieldId" :hint="$hint" />
 </div>

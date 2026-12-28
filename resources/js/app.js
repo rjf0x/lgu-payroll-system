@@ -4,8 +4,11 @@ import './action-menus.js';
 import './payroll-detail.js';
 import './dependent-options.js';
 import './existing-runs.js';
+import './collapsible-rows.js';
 import './overflow-hint.js';
 import './copy-text.js';
+import './percent-preview.js';
+import './option-filter.js';
 // Before page-loading, which needs to know whether leaving the page was questioned.
 import './unsaved-changes.js';
 import './page-loading.js';

@@ -15,7 +15,7 @@
 
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <x-form.input name="deduction_name" label="Name" :value="$deductionType->deduction_name" required />
-        <x-form.input name="deduction_category" label="Category" :value="$deductionType->deduction_category" placeholder="e.g. GSIS_LOAN" required />
+        <x-form.input name="deduction_category" label="Category" :value="$deductionType->deduction_category" placeholder="e.g. GSIS_LOAN" :suggestions="$categories" hint="Choose an existing category where one applies, so records group together." required />
         <x-form.select
             name="computation_type"
             label="Computation Type"

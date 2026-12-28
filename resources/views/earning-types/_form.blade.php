@@ -15,7 +15,7 @@
 
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <x-form.input name="earning_name" label="Name" :value="$earningType->earning_name" required />
-        <x-form.input name="earning_category" label="Category" :value="$earningType->earning_category" placeholder="ALLOWANCE" required />
+        <x-form.input name="earning_category" label="Category" :value="$earningType->earning_category" placeholder="ALLOWANCE" :suggestions="$categories" hint="Choose an existing category where one applies, so records group together." required />
         <x-form.select
             name="computation_type"
             label="Computation Type"

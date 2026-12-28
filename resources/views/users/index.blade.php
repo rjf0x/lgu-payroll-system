@@ -11,7 +11,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$users" />
+        <x-list-filters :action="route('users.index')" label="Search username, email or employee" :filters="$filters" :statuses="['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive']" />
+        <x-results :items="$users" :filtered="array_filter($filters) !== []" />
         <x-table label="User Accounts records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -38,7 +39,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No user accounts.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No accounts match your search.' : 'No user accounts.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

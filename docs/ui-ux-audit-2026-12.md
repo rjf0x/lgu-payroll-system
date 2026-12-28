@@ -436,6 +436,15 @@ Each phase ends with the relevant feature tests and a visual check at 1366px and
 - UX-38: both alternative compensation fields are marked required, and only the visible one is enforced by the browser.
 - Design system: `x-money`, shared label and card styles, page headers on list pages, and no unbundled font in the font list. Minimum text and target sizes remain with Phase 5 (UX-11).
 
+**Phase 5 status (28 December 2026): built.**
+
+- UX-34: the eleven record and setup lists have a search box, and a status filter where records have a status. Employee search now accepts "Last, First".
+- UX-20: below 1024px the payroll breakdown shows name, status and net pay per employee; **Show figures** opens the rest.
+- UX-02: below 1024px the header is one row (64–67px). Below 1280px the node status is a short mark and the username moves out of the header; on phones it and Logout are in the shortcuts menu.
+- UX-11: header and sidebar text is at least 12px; small table, breadcrumb and disclosure links are at least 24px, and 44px on touch devices.
+- UX-33: long employee and employment dropdowns have a type-to-filter box. UX-35: rate fields show the percentage. UX-36: category and type fields suggest values already in use. UX-39: the employee form has three groups. UX-40: plainer, shorter dashboard with payroll work first; **Quick actions** was kept.
+- Still open: other wide tables (register, lists, dashboard runs) scroll sideways on phones; the 44px touch sizes and screen-reader behaviour are untested.
+
 | Phase | Goal | Issues | Notes |
 |---|---|---|---|
 | 1. Payroll safety | Correct review and official output | UX-17, 24, 21, 01, 06, 31 | Mostly Blade and CSS |

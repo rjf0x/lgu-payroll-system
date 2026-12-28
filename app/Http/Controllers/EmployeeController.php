@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\EmployeeDeductionAssignment;
 use App\Models\EmployeeEarningAssignment;
 use App\Services\AuditLogger;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,13 +22,7 @@ class EmployeeController extends Controller
         $search = $request->string('q')->trim()->toString();
 
         $employees = Employee::query()
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('employee_number', 'like', "%{$search}%")
-                        ->orWhere('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%");
-                });
-            })
+            ->when($search !== '', fn ($query) => ListSearch::apply($query, $search, ['employee_number', 'first_name', 'middle_name', 'last_name']))
             ->withCount('employmentRecords')
             ->orderBy('last_name')
             ->orderBy('first_name')

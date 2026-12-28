@@ -132,7 +132,7 @@
                     <h2 id="breakdown-heading" class="text-lg font-semibold">Employee breakdown</h2>
                     <p class="text-sm text-muted">Amounts in Philippine pesos. <span data-overflow-hint="Employee payroll breakdown" hidden>Scroll within the table for all columns.</span></p>
                 </div>
-                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}">
+                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}" data-collapsible>
                     <thead>
                         <tr>
                             <th scope="col" class="ui-table-primary">Employee</th>
@@ -158,8 +158,9 @@
                                         <div class="text-sm text-warning-ink">Eligibility unresolved</div>
                                     @endif
                                     <div class="ui-table-secondary max-w-56 truncate" title="{{ $detail->position_snapshot }}">{{ $detail->position_snapshot }}</div>
+                                    <button type="button" class="ui-button ui-button-secondary ui-button-compact ui-row-toggle" data-row-toggle aria-expanded="false"><span data-toggle-label>Show figures</span><span class="sr-only"> for {{ $detail->employee_name_snapshot }}</span></button>
                                 </td>
-                                <td class="w-48">
+                                <td class="ui-row-summary ui-row-status w-48">
                                     @if ($run->isEditable())
                                         <x-status :value="match (true) {
                                             $detail->payable_days === null => 'NEEDS_INPUT',
@@ -175,15 +176,15 @@
                                         <div class="ui-table-secondary max-w-48 truncate" title="{{ $detail->input_reference }}">Source: {{ $detail->input_reference }}</div>
                                     @endif
                                 </td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->basic_pay" /></td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->total_earnings" /></td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->gross_pay" /></td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->total_deductions" /></td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->nthp_before_lbp" /></td>
-                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->lbp_loan_deduction" /></td>
-                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums"><x-money :value="$detail->net_pay" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="Basic Pay"><x-money :value="$detail->basic_pay" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="Earnings"><x-money :value="$detail->total_earnings" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="Gross"><x-money :value="$detail->gross_pay" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="Deductions"><x-money :value="$detail->total_deductions" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="Net pay before LBP"><x-money :value="$detail->nthp_before_lbp" /></td>
+                                <td class="ui-money text-right tabular-nums" data-label="LBP deduction"><x-money :value="$detail->lbp_loan_deduction" /></td>
+                                <td class="ui-row-summary ui-row-figure ui-money ui-table-pin-net font-semibold text-right tabular-nums" data-label="Net Pay"><x-money :value="$detail->net_pay" /></td>
                                 @if ($canEditRows)
-                                    <td class="text-right ui-table-actions ui-table-pin-actions">
+                                    <td class="ui-row-summary ui-row-actions text-right ui-table-actions ui-table-pin-actions">
                                         <div class="flex items-center justify-end gap-2">
                                             @if ($detail->payable_days !== null && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED') && ! $eligibilityIssues->has($detail->getKey()))
                                                 <form method="POST" action="{{ route('payroll-details.confirm', [$run, $detail]) }}" data-confirm data-confirm-title="Confirm employee payroll inputs?" data-confirm-label="Confirm &amp; save" data-confirm-description="I confirm the existing payable days, earnings, deductions, and loan inputs match the approved source for this payroll period. Save these inputs and recompute this employee's payroll." data-confirm-context="{{ $detail->employee_name_snapshot.' / '.$detail->payable_days.' payable days / '.$run->payrollPeriod->period_name }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>

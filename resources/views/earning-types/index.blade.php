@@ -11,7 +11,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$earningTypes" />
+        <x-list-filters :action="route('earning-types.index')" label="Search name or category" :filters="$filters" :statuses="['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive']" />
+        <x-results :items="$earningTypes" :filtered="array_filter($filters) !== []" />
         <x-table label="Earning Types records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -42,7 +43,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No earning types.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No earning types match your search.' : 'No earning types.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

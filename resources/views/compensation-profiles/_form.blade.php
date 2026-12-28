@@ -22,6 +22,7 @@
         <x-form.select
             name="employment_id"
             label="Employment Record"
+            searchable
             :options="$employments->mapWithKeys(fn ($e) => [$e->employment_id => $e->employee->employee_number.' — '.$e->employee->full_name.' ('.$e->position->position_title.')'])"
             :selected="$profile->employment_id"
             placeholder="Select an employment record"

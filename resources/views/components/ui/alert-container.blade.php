@@ -22,7 +22,7 @@
     @once
         <section aria-label="Notifications" {{ $attributes->class([
             'no-print flex flex-col gap-3',
-            'ui-alert-toasts pointer-events-none fixed right-4 top-40 z-30 max-h-[calc(100dvh-11rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto p-1 sm:right-6 md:top-24 md:max-h-[calc(100dvh-7rem)]' => $toast,
+            'ui-alert-toasts pointer-events-none fixed right-4 top-24 z-30 max-h-[calc(100dvh-7rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto p-1 sm:right-6 md:top-24 md:max-h-[calc(100dvh-7rem)]' => $toast,
             'mb-5' => ! $toast,
         ]) }}>
             @foreach ($messages as $notification)

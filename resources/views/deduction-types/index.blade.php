@@ -11,7 +11,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$deductionTypes" />
+        <x-list-filters :action="route('deduction-types.index')" label="Search name or category" :filters="$filters" :statuses="['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive']" />
+        <x-results :items="$deductionTypes" :filtered="array_filter($filters) !== []" />
         <x-table label="Deduction Types records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -42,7 +43,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No deduction types.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No deduction types match your search.' : 'No deduction types.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

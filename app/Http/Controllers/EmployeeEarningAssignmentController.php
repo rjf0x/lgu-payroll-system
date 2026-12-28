@@ -8,26 +8,32 @@ use App\Models\Employee;
 use App\Models\EmployeeEarningAssignment;
 use App\Models\EmploymentRecord;
 use App\Services\EmployeeWorkspaceContext;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class EmployeeEarningAssignmentController extends Controller
 {
     public function __construct(private readonly EmployeeWorkspaceContext $workspace) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
         $employeeId = $this->workspace->employeeId();
         $filterEmployee = $employeeId !== null ? Employee::findOrFail($employeeId) : null;
 
         $assignments = EmployeeEarningAssignment::query()
             ->with(['employmentRecord.employee', 'employmentRecord.position', 'earningType'])
             ->when($employeeId !== null, fn ($query) => $query->whereHas('employmentRecord', fn ($employment) => $employment->where('employee_id', $employeeId)))
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['employmentRecord.employee.first_name', 'employmentRecord.employee.middle_name', 'employmentRecord.employee.last_name', 'employmentRecord.employee.employee_number', 'earningType.earning_name']))
             ->orderByDesc('effective_from')
             ->paginate(15)->withQueryString();
 
-        return view('employee-earning-assignments.index', compact('assignments', 'filterEmployee'));
+        return view('employee-earning-assignments.index', compact('assignments', 'filterEmployee', 'filters'));
     }
 
     public function create(): View

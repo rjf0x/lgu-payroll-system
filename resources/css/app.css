@@ -289,13 +289,45 @@
     .ui-nav-group > div { @apply border-white/15; }
     #navigation-title { @apply font-heading tracking-tight; }
     #navigation-links { scrollbar-color: var(--color-muted) transparent; }
-    #navigation-links > div > p, #navigation-links > p { @apply font-heading text-[0.68rem] tracking-[0.18em]; }
+    #navigation-links > div > p, #navigation-links > p { @apply font-heading text-xs tracking-[0.18em]; }
     #navigation-links a[data-navigation-link] { @apply transition-colors duration-150; }
     #navigation-search { @apply border-on-navy/60 bg-surface/10 placeholder:text-on-navy focus:border-gold-soft; }
 
     #main-content { @apply max-w-[1600px]; }
     #navigation-search::-webkit-search-cancel-button { display: none; }
-    #main-content, #main-content [id] { scroll-margin-top: 8rem; }
+    #main-content, #main-content [id] { scroll-margin-top: 6rem; }
+
+    /* Where the header has no room for the node's state in words, the mark differs in shape, not only colour. */
+    .ui-besu-short::after { content: 'Besu ?'; }
+    #besu-status[data-state='connected'] .ui-besu-short::after { content: 'Besu \2713'; }
+    #besu-status[data-state='unavailable'] .ui-besu-short::after { content: 'Besu \2715'; }
+
+    /* Targets are at least 24px, and 44px where a finger is the pointer. */
+    .ui-breadcrumbs a { display: inline-block; min-height: 1.5rem; }
+    .ui-table a:not(.ui-button), main summary:not(.ui-button) { min-width: 1.5rem; min-height: 1.5rem; align-content: center; }
+    @media (pointer: coarse) {
+        .ui-breadcrumbs a, .ui-table a:not(.ui-button), main summary:not(.ui-button) { min-height: 2.75rem; }
+        .ui-button, .ui-button-compact, .ui-table .ui-button { min-width: 2.75rem; min-height: 2.75rem; }
+    }
+
+    /* Payroll breakdown below laptop width: one summary per employee that opens to all of its figures. */
+    .ui-button.ui-row-toggle { display: none; }
+    @media screen and (width < 64rem) {
+        .ui-table-scroll[data-collapsible='ready'] .ui-table { display: block; min-width: 0; white-space: normal; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody { display: block; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; height: auto; padding: 0.75rem; border-bottom: 1px solid var(--color-line); }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td { position: static; display: none; width: auto; min-width: 0; max-width: none; grid-column: 1 / -1; padding: 0.25rem 0; border: 0; background: transparent; box-shadow: none; text-align: left; white-space: normal; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-row-summary { display: block; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-table-primary { display: block; grid-column: 1; grid-row: 1; overflow-wrap: anywhere; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-row-figure { grid-column: 2; grid-row: 1; text-align: right; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-row-figure::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 400; color: var(--color-muted); }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-row-status { grid-column: 1; grid-row: 2; align-self: end; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr > td.ui-row-actions { grid-column: 2; grid-row: 2; align-self: end; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr[data-open] > td:not(.ui-row-summary, .ui-table-primary) { display: flex; justify-content: space-between; gap: 1rem; }
+        .ui-table-scroll[data-collapsible='ready'] .ui-table tbody tr[data-open] > td[data-label]:not(.ui-row-summary)::before { content: attr(data-label); color: var(--color-muted); }
+        .ui-table-scroll[data-collapsible='ready'] .ui-button.ui-row-toggle { display: inline-flex; margin-top: 0.5rem; }
+    }
 }
 
 /* Laravel's shared Tailwind pagination view. */
@@ -313,10 +345,6 @@ nav[role='navigation']:has(a[rel='prev'], a[rel='next']) [aria-current='page'] >
     @apply border-brand bg-brand font-semibold text-white;
 }
 #app-navigation[data-navigation-enhanced] #navigation-panel { height: 100dvh; }
-
-@media (width < 48rem) {
-    #main-content, #main-content [id] { scroll-margin-top: 10rem; }
-}
 
 @media (width < 64rem) {
     #app-navigation[data-navigation-enhanced] { position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(20rem, calc(100vw - 2.5rem)); height: 100dvh; box-shadow: 12px 0 40px color-mix(in srgb, var(--color-navy-deep) 20%, transparent); }

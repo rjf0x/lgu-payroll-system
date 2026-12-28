@@ -16,6 +16,7 @@
         <x-form.select
             name="employee_id"
             label="Employee"
+            searchable
             :options="$employees->mapWithKeys(fn ($e) => [$e->employee_id => $e->employee_number.' — '.$e->full_name.($e->trashed() ? ' (archived; inactive history only)' : '')])"
             :selected="$employmentRecord->employee_id"
             placeholder="Select an employee"

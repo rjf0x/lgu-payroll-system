@@ -9,9 +9,11 @@ use App\Models\EmploymentRecord;
 use App\Models\EmploymentType;
 use App\Models\Position;
 use App\Services\EmployeeWorkspaceContext;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EmploymentRecordController extends Controller
@@ -20,16 +22,22 @@ class EmploymentRecordController extends Controller
 
     public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['ACTIVE', 'INACTIVE'])],
+        ]);
         $employeeId = $request->integer('employee_id') ?: null;
 
         $employmentRecords = EmploymentRecord::query()
             ->with(['employee', 'department', 'position', 'employmentType'])
             ->when($employeeId !== null, fn ($query) => $query->where('employee_id', $employeeId))
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['employee.first_name', 'employee.middle_name', 'employee.last_name', 'employee.employee_number', 'position.position_title', 'department.department_name']))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('employment_status', $status))
             ->orderByDesc('start_date')
             ->paginate(15)
             ->withQueryString();
 
-        return view('employment-records.index', compact('employmentRecords', 'employeeId'));
+        return view('employment-records.index', compact('employmentRecords', 'employeeId', 'filters'));
     }
 
     public function create(Request $request): View

@@ -4,20 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ContributionRateRequest;
 use App\Models\ContributionRate;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ContributionRateController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
         $rates = ContributionRate::query()
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['contribution_type']))
             ->orderBy('contribution_type')
             ->orderByDesc('effective_from')
-            ->paginate(30);
+            ->paginate(30)->withQueryString();
 
-        return view('contribution-rates.index', compact('rates'));
+        return view('contribution-rates.index', compact('rates', 'filters'));
     }
 
     public function create(): View
@@ -29,6 +35,7 @@ class ContributionRateController extends Controller
                 'employer_rate' => 0,
                 'effective_from' => now()->startOfYear()->toDateString(),
             ]),
+            'contributionTypes' => ContributionRate::query()->distinct()->orderBy('contribution_type')->pluck('contribution_type'),
         ]);
     }
 
@@ -41,7 +48,10 @@ class ContributionRateController extends Controller
 
     public function edit(ContributionRate $contributionRate): View
     {
-        return view('contribution-rates.edit', ['rate' => $contributionRate]);
+        return view('contribution-rates.edit', [
+            'rate' => $contributionRate,
+            'contributionTypes' => ContributionRate::query()->distinct()->orderBy('contribution_type')->pluck('contribution_type'),
+        ]);
     }
 
     public function update(ContributionRateRequest $request, ContributionRate $contributionRate, MasterDataMutationService $mutations): RedirectResponse

@@ -11,7 +11,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$rates" />
+        <x-list-filters :action="route('contribution-rates.index')" label="Search contribution type" :filters="$filters" />
+        <x-results :items="$rates" :filtered="array_filter($filters) !== []" />
         <x-table label="Contribution Rates records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -42,7 +43,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No contribution rates.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No contribution rates match your search.' : 'No contribution rates.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

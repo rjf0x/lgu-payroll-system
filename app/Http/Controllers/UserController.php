@@ -8,23 +8,32 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AccountAccessService;
 use App\Services\AuditLogger;
+use App\Services\ListSearch;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
     public function __construct(private readonly AccountAccessService $access, private readonly AuditLogger $audit) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
+        ]);
         $users = User::query()
             ->with(['roles', 'employee'])
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['username', 'email', 'employee.first_name', 'employee.last_name', 'employee.employee_number']))
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('account_status', $status))
             ->orderBy('username')
-            ->paginate(15);
+            ->paginate(15)->withQueryString();
 
-        return view('users.index', compact('users'));
+        return view('users.index', compact('users', 'filters'));
     }
 
     public function create(): View

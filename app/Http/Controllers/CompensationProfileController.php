@@ -8,26 +8,32 @@ use App\Models\Employee;
 use App\Models\EmploymentRecord;
 use App\Models\SalaryGradeStep;
 use App\Services\EmployeeWorkspaceContext;
+use App\Services\ListSearch;
 use App\Services\MasterDataMutationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CompensationProfileController extends Controller
 {
     public function __construct(private readonly EmployeeWorkspaceContext $workspace) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
         $employeeId = $this->workspace->employeeId();
         $filterEmployee = $employeeId !== null ? Employee::findOrFail($employeeId) : null;
 
         $profiles = CompensationProfile::query()
             ->with(['employmentRecord.employee', 'employmentRecord.position', 'gradeStep.salarySchedule'])
             ->when($employeeId !== null, fn ($query) => $query->whereHas('employmentRecord', fn ($employment) => $employment->where('employee_id', $employeeId)))
+            ->when($filters['q'] ?? null, fn ($query, $search) => ListSearch::apply($query, $search, ['employmentRecord.employee.first_name', 'employmentRecord.employee.middle_name', 'employmentRecord.employee.last_name', 'employmentRecord.employee.employee_number', 'employmentRecord.position.position_title']))
             ->orderByDesc('effective_from')
             ->paginate(15)->withQueryString();
 
-        return view('compensation-profiles.index', compact('profiles', 'filterEmployee'));
+        return view('compensation-profiles.index', compact('profiles', 'filterEmployee', 'filters'));
     }
 
     public function create(): View

@@ -22,7 +22,8 @@
     </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$profiles" :filtered="$filterEmployee !== null" />
+        <x-list-filters :action="route('compensation-profiles.index')" label="Search employee or position" :filters="$filters" :keep="['employee_id' => $filterEmployee?->employee_id]" />
+        <x-results :items="$profiles" :filtered="$filterEmployee !== null || array_filter($filters) !== []" />
         <x-table label="Compensation Profiles records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -60,7 +61,7 @@
                         @endcan
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No compensation profiles.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">{{ array_filter($filters) !== [] ? 'No compensation profiles match your search.' : 'No compensation profiles.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>

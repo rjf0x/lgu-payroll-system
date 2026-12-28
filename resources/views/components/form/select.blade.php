@@ -8,6 +8,7 @@
     'requiredMarker' => false,
     'id' => null,
     'hint' => null,
+    'searchable' => false,
 ])
 
 @php
@@ -21,6 +22,12 @@
         <label for="{{ $fieldId }}" class="mb-1.5 block text-sm font-semibold text-ink">
             {{ $label }}@if ($required || $requiredMarker)<span class="text-danger-ink" aria-hidden="true"> *</span><span class="sr-only"> (required)</span>@endif
         </label>
+    @endif
+
+    @if ($searchable)
+        {{-- Shown by script, and only when the list is long. It has no name, so it is never submitted. --}}
+        <input type="search" class="ui-field mb-2" data-option-filter="{{ $fieldId }}" aria-label="Filter the {{ $label }} list" placeholder="Filter by name or number" autocomplete="off" hidden>
+        <p id="{{ $fieldId }}-matches" role="status" class="sr-only"></p>
     @endif
 
     <select
