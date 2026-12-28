@@ -67,9 +67,7 @@
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Period</th>
-                    <th scope="col" class="px-4 py-3 text-left">Type</th>
-                    <th scope="col" class="px-4 py-3 text-left">Coverage</th>
-                    <th scope="col" class="px-4 py-3 text-left">Pay Date</th>
+                    <th scope="col" class="px-4 py-3 text-left">Coverage and pay date</th>
                     <th scope="col" class="px-4 py-3 text-center">Period status</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Runs</th>
                     <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
@@ -78,10 +76,8 @@
             <tbody>
                 @forelse ($periods as $period)
                     <tr>
-                        <td class="px-4 py-3 font-medium ui-table-primary">{{ $period->period_name }}</td>
-                        <td class="px-4 py-3 text-muted">{{ ucfirst(strtolower($period->payroll_type)) }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $period->start_date?->format('M d, Y') }} – {{ $period->end_date?->format('M d, Y') }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $period->pay_date?->format('M d, Y') }}</td>
+                        <td class="px-4 py-3 font-medium ui-table-primary">{{ $period->period_name }}<span class="ui-table-secondary font-normal">{{ ucfirst(strtolower($period->payroll_type)) }}</span></td>
+                        <td class="px-4 py-3">{{ $period->start_date?->format('M d, Y') }} – {{ $period->end_date?->format('M d, Y') }}<span class="ui-table-secondary">Pay date {{ $period->pay_date?->format('M d, Y') }}</span></td>
                         <td class="px-4 py-3 text-center"><x-status :value="$period->status" /></td>
                         <td class="px-4 py-3 text-right tabular-nums">
                             <span class="font-semibold tabular-nums">{{ $period->runs_count }}</span>
@@ -103,7 +99,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No payroll periods match your filters. Adjust the filters or create a payroll period.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No payroll periods match your filters. Adjust the filters or create a payroll period.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

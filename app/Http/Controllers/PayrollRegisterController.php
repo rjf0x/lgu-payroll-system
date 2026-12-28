@@ -25,7 +25,11 @@ class PayrollRegisterController extends Controller
     {
         $data = $this->registerData($payrollRun);
 
-        return view('payroll-runs.register', $data + ['run' => $payrollRun, 'headings' => $this->register->headings($data['headers'])]);
+        return view('payroll-runs.register', $data + [
+            'run' => $payrollRun,
+            'headings' => $this->register->headings($data['headers']),
+            'columnGroups' => $this->register->columnGroups($data['headers']),
+        ]);
     }
 
     public function download(PayrollRun $payrollRun, PayrollRegisterPdfService $pdf, AuditLogger $auditLogger): StreamedResponse

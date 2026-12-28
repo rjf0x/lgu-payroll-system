@@ -18,7 +18,7 @@
     </div>
     <p class="mb-5 text-sm text-muted">Employee deductions recorded in this payroll run. Names and amounts use saved payroll records. Employer contributions are excluded.</p>
 
-    <section class="mb-6" aria-labelledby="deduction-totals-heading">
+    <section @class(['mb-6', 'print-keep' => $visibleGroups->count() <= 20]) aria-labelledby="deduction-totals-heading">
         <h2 id="deduction-totals-heading" class="mb-3 text-lg font-semibold">Deduction totals</h2>
         <x-table label="Deduction totals for this payroll run">
             <thead><tr><th scope="col" class="ui-table-primary">Deduction</th><th scope="col" class="text-right tabular-nums">Employees</th><th scope="col" class="text-right tabular-nums">Amount (PHP)</th><th scope="col" class="no-print text-right ui-table-actions">Report</th></tr></thead>
@@ -41,10 +41,15 @@
     </section>
 
     @foreach ($visibleGroups as $typeId => $group)
-        <section class="mb-6" aria-labelledby="deduction-{{ $typeId }}-heading">
-            <h2 id="deduction-{{ $typeId }}-heading" class="mb-3 text-lg font-semibold">{{ $group['name'] }} — Employee breakdown</h2>
+        {{-- A short breakdown moves to the next page whole rather than leaving its heading or total behind. --}}
+        <section @class(['mb-6 print:last:mb-0', 'print-keep' => $group['employees']->count() <= 20]) aria-labelledby="deduction-{{ $typeId }}-heading">
+            <h2 id="deduction-{{ $typeId }}-heading" class="mb-3 text-lg font-semibold print:hidden">{{ $group['name'] }} — Employee breakdown</h2>
             <x-table :label="$group['name'].' employee deductions'">
-                <thead><tr><th scope="col">Employee number</th><th scope="col" class="ui-table-primary">Employee</th><th scope="col">Department</th><th scope="col" class="text-right tabular-nums">Amount (PHP)</th></tr></thead>
+                <thead>
+                    {{-- On paper the section name sits in the table head, so every continuation page repeats it. --}}
+                    <tr class="hidden print:table-row"><th colspan="4">{{ $group['name'] }} — Employee breakdown</th></tr>
+                    <tr><th scope="col">Employee number</th><th scope="col" class="ui-table-primary">Employee</th><th scope="col">Department</th><th scope="col" class="text-right tabular-nums">Amount (PHP)</th></tr>
+                </thead>
                 <tbody>
                     @foreach ($group['employees'] as $employee)
                         <tr>

@@ -52,6 +52,8 @@
 @media print {
     @page { size: A4 portrait; margin: 12mm; }
     body { background: white !important; color: black !important; font-size: 10pt; }
+    /* Screen layout fills the window height, which would add an empty page on paper. */
+    html, body, body > div, main { height: auto !important; min-height: 0 !important; }
     #app-navigation, .no-print, nav, form, dialog, #submission-status, a[href="#main-content"] { display: none !important; }
     body > div, main, #main-content { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
     header { padding: 0 0 4mm !important; border: 0 !important; }
@@ -217,7 +219,9 @@
     .ui-table :is(th, td) { @apply min-w-28; }
     .ui-table .ui-table-primary { @apply min-w-48; }
     .ui-table .ui-table-actions { @apply w-18 min-w-18; }
-    .ui-table th { @apply sticky top-0 z-10 border-b border-line bg-canvas px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted; }
+    .ui-table thead th { @apply sticky top-0 z-10 border-b border-line bg-canvas px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted; }
+    /* Row headers name the row, so they read like the cells beside them. */
+    .ui-table :is(tbody, tfoot) th { @apply px-4 py-2.5 text-left align-middle font-medium text-ink; }
     .ui-table td { @apply px-4 py-2.5 text-left align-middle; }
     .ui-table tbody > tr > :is(td, th) { @apply border-b border-line/70 bg-surface transition-colors duration-150; }
     .ui-table tbody > tr:last-child > :is(td, th) { @apply border-b-0; }
@@ -251,6 +255,21 @@
     .ui-table-compact .ui-table-secondary { @apply mt-0; }
     .ui-table-compact :is(th, td).ui-table-primary { @apply w-56 min-w-48 max-w-none whitespace-nowrap break-normal; }
     .ui-table-compact .ui-table-actions { @apply w-18 min-w-18; }
+    @media screen and (width >= 48rem) {
+        .ui-table .ui-table-actions:not(.ui-table-pin-actions) { @apply sticky right-0; box-shadow: -1px 0 0 var(--color-line); }
+        .ui-table tbody .ui-table-actions { @apply z-10; }
+        .ui-table thead .ui-table-actions { @apply z-20; }
+    }
+    /* The wide payroll register: two header rows, and the employee name stays in view while scrolling sideways. */
+    @media screen {
+        .ui-table-register .ui-table { --name-width: clamp(9rem, 40vw, 14rem); }
+        .ui-table-register .ui-table .ui-table-primary { @apply sticky left-0 whitespace-normal wrap-anywhere; width: var(--name-width); min-width: var(--name-width); max-width: var(--name-width); box-shadow: 1px 0 0 var(--color-line); }
+        .ui-table-register .ui-table :is(tbody, tfoot) .ui-table-primary { @apply z-10; }
+        .ui-table-register .ui-table thead .ui-table-primary { @apply z-20; }
+        .ui-table-register .ui-table thead .register-groups th { @apply border-l border-line py-0; height: 2.25rem; }
+        .ui-table-register .ui-table thead .register-groups + tr th { top: 2.25rem; }
+        .ui-table-register .register-group-label { @apply sticky inline-block; left: calc(var(--name-width) + 1rem); }
+    }
     /* Keeps the figure under review and its row actions in view. Set --pin-actions on the table's wrapper. */
     @media screen and (width >= 64rem) {
         .ui-table .ui-table-pin-actions { @apply sticky right-0; width: var(--pin-actions); min-width: var(--pin-actions); }

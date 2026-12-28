@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AuditLogFilterRequest;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AuditChangeSummary;
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,12 +14,16 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AuditLogController extends Controller
 {
-    public function show(AuditLog $auditLog, AuditLogger $auditLogger): View
+    public function show(AuditLog $auditLog, AuditLogger $auditLogger, AuditChangeSummary $summary): View
     {
+        $before = $auditLog->old_values === null ? null : $auditLogger->redact($auditLog->old_values);
+        $after = $auditLog->new_values === null ? null : $auditLogger->redact($auditLog->new_values);
+
         return view('audit-logs.show', [
             'log' => $auditLog->load('user'),
-            'before' => $auditLog->old_values === null ? null : $auditLogger->redact($auditLog->old_values),
-            'after' => $auditLog->new_values === null ? null : $auditLogger->redact($auditLog->new_values),
+            'before' => $before,
+            'after' => $after,
+            'changes' => $summary->summarize($before, $after),
         ]);
     }
 

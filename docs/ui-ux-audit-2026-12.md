@@ -413,6 +413,16 @@ Each phase ends with the relevant feature tests and a visual check at 1366px and
 - UX-27: publishing payslips is confirmed with the count; once all are published the page says when and the button is secondary.
 - UX-37: the position list follows the selected department and each option names its department.
 
+**Phase 3 status (28 December 2026):** implemented and tried with a 150-employee payroll in Firefox.
+
+- UX-25: the register keeps the employee name in view, groups its columns (screen only) and has a plain-language note. Component identifiers now show only where two columns share a name, as on paper.
+- UX-30: the audit event page lists changed fields, grouped by employee, with the full JSON closed below. A large recomputation is still a long list, one closed row per employee.
+- UX-08: row headers read like cells.
+- UX-13: actions are pinned from 768px up. Employment Records, Payroll Periods and Tax Brackets fold secondary columns and fit at 1280px and 1366px; the Audit Trail folds module and IP address.
+- UX-18: payroll actions sit above the employee table; the Actions column is absent when nothing can be done.
+- UX-19: the run page prints its totals and history and points to the Register for employee figures.
+- UX-26: the summary prints on one page; short deduction sections stay whole and long ones repeat their name. Chrome is still to be checked.
+
 | Phase | Goal | Issues | Notes |
 |---|---|---|---|
 | 1. Payroll safety | Correct review and official output | UX-17, 24, 21, 01, 06, 31 | Mostly Blade and CSS |

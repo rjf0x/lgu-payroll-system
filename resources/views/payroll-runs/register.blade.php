@@ -18,16 +18,23 @@
 
     <div class="register-print min-w-0">
         @isset($reportNotes)
-            <p class="no-print">{{ $reportNotes }}</p>
+            <p class="no-print mb-3 max-w-3xl text-sm text-muted">{{ $reportNotes }}</p>
         @endisset
-        <x-table label="Payroll Register records">
+        <x-table label="Payroll Register records" class="ui-table-register">
             <thead class="bg-canvas uppercase tracking-wide text-muted">
                 <tr class="register-title">
                     <th colspan="{{ count($headers) }}">@include('payroll-runs._register-title')</th>
                 </tr>
+                <tr class="register-groups no-print">
+                    @foreach ($columnGroups as $group)
+                        <th scope="colgroup" colspan="{{ $group['span'] }}">
+                            @if ($group['label'] === '') <span class="sr-only">Employee</span> @else <span class="register-group-label">{{ $group['label'] }}</span> @endif
+                        </th>
+                    @endforeach
+                </tr>
                 <tr>
                     @foreach ($headers as $header)
-                        <th scope="col" class="px-3 py-3 {{ $loop->index < 4 ? 'text-left' : 'text-right tabular-nums' }} {{ $loop->index === 2 ? 'ui-table-primary' : '' }}">{{ $headings[$loop->index]['name'] }}@if ($headings[$loop->index]['identifier'] !== '')<span @class(['register-identifier' => ! $headings[$loop->index]['showsIdentifier']])>{{ $headings[$loop->index]['identifier'] }}</span>@endif</th>
+                        <th scope="col" class="px-3 py-3 {{ $loop->index < 4 ? 'text-left' : 'text-right tabular-nums' }} {{ $loop->index === 2 ? 'ui-table-primary' : '' }}">{{ $headings[$loop->index]['name'] }}@if ($headings[$loop->index]['showsIdentifier']){{ $headings[$loop->index]['identifier'] }}@endif</th>
                     @endforeach
                 </tr>
             </thead>
@@ -49,7 +56,7 @@
                     <tr>
                         @foreach ($totals as $cell)
                             <td class="px-3 py-3 {{ $loop->index < 4 ? 'text-left' : 'text-right font-mono tabular-nums' }} {{ $loop->index === 2 ? 'ui-table-primary' : '' }}">
-                                {{ is_float($cell) ? number_format($cell, 2) : $cell }}
+                                {{ is_float($cell) ? number_format($cell, 2) : $cell }}@if ($loop->index === 2)<span class="no-print">Total</span>@endif
                             </td>
                         @endforeach
                     </tr>
@@ -70,6 +77,7 @@
             /* Stands in for the page margin, repeated on every page. */
             .register-print { padding: 8mm 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
             .register-title { display: table-row; }
+            .register-print .ui-table thead .register-groups { display: none; }
             .register-print .ui-table thead .register-title th {
                 border-width: 0 0 0.5pt;
                 padding: 0 0 3mm;
@@ -94,7 +102,6 @@
             .register-print .ui-table th { font-weight: 700; letter-spacing: normal; text-transform: none; text-align: center; }
             .register-print .ui-table thead .register-title .register-title-meta { font-size: 8pt; font-weight: 400; margin-top: 1mm; }
             .register-print .ui-table thead .register-title .register-not-final { font-size: 9pt; font-weight: 700; }
-            .register-print .register-identifier { display: none; }
             .register-print .ui-table th:is(:first-child, :nth-child(4)) { width: 16mm; }
             .register-print .ui-table th:nth-child(3) { width: 20mm; }
             .register-print .ui-table td.text-right,

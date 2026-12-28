@@ -39,7 +39,7 @@
             <caption class="sr-only">Recorded audit activity, newest first</caption>
             <thead class="bg-canvas text-muted">
                 <tr>
-                    @foreach (['Event', 'When', 'User', 'Module', 'Action', 'Record', 'IP address'] as $heading)
+                    @foreach (['Event', 'When', 'User', 'Action', 'Record'] as $heading)
                         <th scope="col" class="px-4 py-3 font-semibold {{ $heading === 'When' ? 'ui-table-primary' : '' }}">{{ $heading }}</th>
                     @endforeach
                 </tr>
@@ -49,14 +49,12 @@
                     <tr>
                         <td class="px-4 py-3 tabular-nums"><a class="text-brand underline" href="{{ route('audit-logs.show', $log) }}" aria-label="View audit event {{ $log->audit_id }}">#{{ $log->audit_id }}</a></td>
                         <td class="ui-table-primary px-4 py-3"><x-local-time :value="$log->created_at" format="M d, Y H:i:s" /></td>
-                        <td class="px-4 py-3">{{ $log->user?->username ?? 'System / unavailable user' }}</td>
-                        <td class="px-4 py-3">{{ $log->module }}</td>
-                        <td class="px-4 py-3 font-medium">{{ $log->action }}</td>
+                        <td class="px-4 py-3">{{ $log->user?->username ?? 'System / unavailable user' }}<span class="ui-table-secondary">IP {{ $log->ip_address ?? 'unavailable' }}</span></td>
+                        <td class="px-4 py-3 font-medium">{{ $log->action }}<span class="ui-table-secondary font-normal">{{ $log->module }}</span></td>
                         <td class="px-4 py-3">{{ $log->record_table ? $log->record_table.' #'.$log->record_id : 'Not applicable' }}</td>
-                        <td class="px-4 py-3">{{ $log->ip_address ?? 'Unavailable' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-10 text-center text-muted">No activity matches these filters. Try a wider date range or reset the filters.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-10 text-center text-muted">No activity matches these filters. Try a wider date range or reset the filters.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

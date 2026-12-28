@@ -10,10 +10,10 @@
         $hasRowsToConfirm = $canEditRows && $run->details->contains(fn ($detail) => $detail->payable_days !== null
             && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED')
             && ! $eligibilityIssues->has($detail->getKey()));
-        /* Net Pay is pinned beside Actions, so the Actions width has to be known. */
-        $actionsWidth = $hasRowsToConfirm ? '13rem' : ($canEditRows ? '6rem' : '8rem');
+        /* Net Pay is pinned beside Actions, so the Actions width has to be known. There is no column without actions. */
+        $actionsWidth = $hasRowsToConfirm ? '13rem' : ($canEditRows ? '6rem' : '0px');
     @endphp
-    <x-page-header :description="$run->payrollPeriod->period_name.' · Run #'.$run->run_number.' · '.str_replace('_', ' ', ucfirst(strtolower($run->run_type))).' payroll'">
+    <x-page-header :description="str_replace('_', ' ', ucfirst(strtolower($run->run_type))).' payroll'">
         <x-status :value="$run->status" />
     </x-page-header>
 
@@ -44,15 +44,6 @@
             <x-alert variant="warning">Payroll inputs are incomplete. Check the status on each employee row. Enter missing payable days through Edit, or use Confirm &amp; Save to confirm and recompute existing inputs. Totals are provisional until all inputs are complete.</x-alert>
         @endif
         <x-payroll-progress :run="$run" :can-submit="$canSubmit" :can-review="$canReview" :can-finalize="$canFinalize" :independent="$isIndependentReviewer" />
-        <x-card heading="Run overview">
-            <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                <div><dt class="text-sm text-muted">Employees</dt><dd class="mt-1 font-semibold tabular-nums">{{ $run->details->count() }}</dd></div>
-                <div><dt class="text-sm text-muted">Processed</dt><dd class="mt-1 text-sm"><x-local-time :value="$run->processed_at" fallback="Not yet processed" /></dd></div>
-                <div><dt class="text-sm text-muted">Submitted by</dt><dd class="mt-1 break-words text-sm">{{ $run->submittedBy?->username ?? ($run->submitted_at ? 'Unavailable user' : 'Not yet submitted') }}</dd></div>
-                <div><dt class="text-sm text-muted">Finalized by</dt><dd class="mt-1 break-words text-sm">{{ $run->finalizedBy?->username ?? ($run->finalized_at ? 'Unavailable user' : 'Not yet finalized') }}</dd></div>
-            </dl>
-        </x-card>
-
         @if ($run->details->isNotEmpty())
             <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach (['Total Gross' => $totalGross, 'Total Deductions' => $totalDeductions, 'Total Net Pay' => $totalNet, 'Employer Contributions' => $employerContributions] as $label => $amount)
@@ -62,92 +53,9 @@
                     </div>
                 @endforeach
             </dl>
-
-            <section aria-labelledby="breakdown-heading" class="min-w-0">
-                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="breakdown-heading" class="text-lg font-semibold">Employee breakdown</h2>
-                    <p class="text-sm text-muted">Amounts in Philippine pesos. Scroll within the table for all columns.</p>
-                </div>
-                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="ui-table-primary">Employee</th>
-                            <th scope="col">Payroll inputs</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Basic Pay</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Earnings</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Gross</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Deductions</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Net pay before LBP</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">LBP deduction</th>
-                            <th scope="col" class="ui-money ui-table-pin-net text-right tabular-nums">Net Pay</th>
-                            <th scope="col" class="text-right ui-table-actions ui-table-pin-actions">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($run->details as $detail)
-                            <tr>
-                                <td class="ui-table-primary">
-                                    <div class="text-sm font-semibold">{{ $detail->employee_name_snapshot }}</div>
-                                    @if ($eligibilityIssues->has($detail->getKey()))
-                                        <div class="text-sm text-warning-ink">Eligibility unresolved</div>
-                                    @endif
-                                    <div class="ui-table-secondary max-w-56 truncate" title="{{ $detail->position_snapshot }}">{{ $detail->position_snapshot }}</div>
-                                </td>
-                                <td class="w-48">
-                                    @if ($run->isEditable())
-                                        <x-status :value="match (true) {
-                                            $detail->payable_days === null => 'NEEDS_INPUT',
-                                            $detail->input_confirmed_at === null => 'NEEDS_CONFIRMATION',
-                                            $detail->payroll_status !== 'COMPUTED' => 'NEEDS_RECOMPUTATION',
-                                            default => 'CONFIRMED',
-                                        }" class="mb-1 whitespace-nowrap px-2 py-0.5 text-xs" />
-                                    @endif
-                                    @if ($detail->payable_days !== null)
-                                        <div class="text-sm tabular-nums"><span class="sr-only">Payable days: </span>{{ $detail->payable_days }} days</div>
-                                    @endif
-                                    @if ($detail->input_reference)
-                                        <div class="ui-table-secondary max-w-48 truncate" title="{{ $detail->input_reference }}">Source: {{ $detail->input_reference }}</div>
-                                    @endif
-                                </td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_earnings, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_deductions, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->nthp_before_lbp, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->lbp_loan_deduction, 2) }}</td>
-                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
-                                <td class="text-right ui-table-actions ui-table-pin-actions">
-                                    @can('payroll.prepare')
-                                        @if ($run->isEditable())
-                                            <div class="flex items-center justify-end gap-2">
-                                                @if ($detail->payable_days !== null && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED') && ! $eligibilityIssues->has($detail->getKey()))
-                                                    <form method="POST" action="{{ route('payroll-details.confirm', [$run, $detail]) }}" data-confirm data-confirm-title="Confirm employee payroll inputs?" data-confirm-label="Confirm &amp; save" data-confirm-description="I confirm the existing payable days, earnings, deductions, and loan inputs match the approved source for this payroll period. Save these inputs and recompute this employee's payroll." data-confirm-context="{{ $detail->employee_name_snapshot.' / '.$detail->payable_days.' payable days / '.$run->payrollPeriod->period_name }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
-                                                        @csrf
-                                                        <input type="hidden" name="inputs_confirmed" value="1">
-                                                        <x-button type="submit" variant="primary" class="ui-button-compact" :aria-label="'Confirm and save payroll inputs for '.$detail->employee_name_snapshot" data-submitting-label="Saving…">Confirm &amp; Save</x-button>
-                                                    </form>
-                                                @endif
-                                                <x-action-menu :label="'Actions for '.$detail->employee_name_snapshot"><x-button icon="edit" variant="secondary" href="{{ route('payroll-details.edit', [$run, $detail]) }}">Edit<span class="sr-only"> {{ $detail->employee_name_snapshot }}</span></x-button></x-action-menu>
-                                            </div>
-                                        @else
-                                            <x-status value="READ_ONLY" class="whitespace-nowrap" />
-                                        @endif
-                                    @else
-                                        <x-status value="READ_ONLY" class="whitespace-nowrap" />
-                                    @endcan
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </x-table>
-            </section>
-        @else
-            <x-card heading="Employee breakdown">
-                <p class="text-muted">No payroll details yet. A payroll preparer can compute this run to generate them.</p>
-            </x-card>
         @endif
 
-        <x-card heading="Payroll actions">
+        <x-card heading="Payroll actions" class="no-print">
             @if ($exceptionEmployments->isNotEmpty())
                 <details class="mb-4">
                     <summary class="cursor-pointer text-sm font-semibold">{{ $run->run_type === 'REGULAR' ? 'Include archived or inactive employee with payable compensation' : 'Include an employee for explicit additional compensation or correction' }}</summary>
@@ -208,8 +116,99 @@
             </div>
         </x-card>
 
+        <x-card heading="Run overview">
+            <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <div><dt class="text-sm text-muted">Employees</dt><dd class="mt-1 font-semibold tabular-nums">{{ $run->details->count() }}</dd></div>
+                <div><dt class="text-sm text-muted">Processed</dt><dd class="mt-1 text-sm"><x-local-time :value="$run->processed_at" fallback="Not yet processed" /></dd></div>
+                <div><dt class="text-sm text-muted">Submitted by</dt><dd class="mt-1 break-words text-sm">{{ $run->submittedBy?->username ?? ($run->submitted_at ? 'Unavailable user' : 'Not yet submitted') }}</dd></div>
+                <div><dt class="text-sm text-muted">Finalized by</dt><dd class="mt-1 break-words text-sm">{{ $run->finalizedBy?->username ?? ($run->finalized_at ? 'Unavailable user' : 'Not yet finalized') }}</dd></div>
+            </dl>
+        </x-card>
+
         @if ($run->details->isNotEmpty())
-            <x-card heading="Reports and documents">
+            <p class="hidden text-sm print:block">The employee breakdown is not printed from this page. Open the Register to print payroll figures for each employee.</p>
+            <section aria-labelledby="breakdown-heading" class="no-print min-w-0">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="breakdown-heading" class="text-lg font-semibold">Employee breakdown</h2>
+                    <p class="text-sm text-muted">Amounts in Philippine pesos. Scroll within the table for all columns.</p>
+                </div>
+                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ui-table-primary">Employee</th>
+                            <th scope="col">Payroll inputs</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">Basic Pay</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">Earnings</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">Gross</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">Deductions</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">Net pay before LBP</th>
+                            <th scope="col" class="ui-money text-right tabular-nums">LBP deduction</th>
+                            <th scope="col" class="ui-money ui-table-pin-net text-right tabular-nums">Net Pay</th>
+                            @if ($canEditRows)
+                                <th scope="col" class="text-right ui-table-actions ui-table-pin-actions">Actions</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($run->details as $detail)
+                            <tr>
+                                <td class="ui-table-primary">
+                                    <div class="text-sm font-semibold">{{ $detail->employee_name_snapshot }}</div>
+                                    @if ($eligibilityIssues->has($detail->getKey()))
+                                        <div class="text-sm text-warning-ink">Eligibility unresolved</div>
+                                    @endif
+                                    <div class="ui-table-secondary max-w-56 truncate" title="{{ $detail->position_snapshot }}">{{ $detail->position_snapshot }}</div>
+                                </td>
+                                <td class="w-48">
+                                    @if ($run->isEditable())
+                                        <x-status :value="match (true) {
+                                            $detail->payable_days === null => 'NEEDS_INPUT',
+                                            $detail->input_confirmed_at === null => 'NEEDS_CONFIRMATION',
+                                            $detail->payroll_status !== 'COMPUTED' => 'NEEDS_RECOMPUTATION',
+                                            default => 'CONFIRMED',
+                                        }" class="mb-1 whitespace-nowrap px-2 py-0.5 text-xs" />
+                                    @endif
+                                    @if ($detail->payable_days !== null)
+                                        <div class="text-sm tabular-nums"><span class="sr-only">Payable days: </span>{{ $detail->payable_days }} days</div>
+                                    @endif
+                                    @if ($detail->input_reference)
+                                        <div class="ui-table-secondary max-w-48 truncate" title="{{ $detail->input_reference }}">Source: {{ $detail->input_reference }}</div>
+                                    @endif
+                                </td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_earnings, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_deductions, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->nthp_before_lbp, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->lbp_loan_deduction, 2) }}</td>
+                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
+                                @if ($canEditRows)
+                                    <td class="text-right ui-table-actions ui-table-pin-actions">
+                                        <div class="flex items-center justify-end gap-2">
+                                            @if ($detail->payable_days !== null && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED') && ! $eligibilityIssues->has($detail->getKey()))
+                                                <form method="POST" action="{{ route('payroll-details.confirm', [$run, $detail]) }}" data-confirm data-confirm-title="Confirm employee payroll inputs?" data-confirm-label="Confirm &amp; save" data-confirm-description="I confirm the existing payable days, earnings, deductions, and loan inputs match the approved source for this payroll period. Save these inputs and recompute this employee's payroll." data-confirm-context="{{ $detail->employee_name_snapshot.' / '.$detail->payable_days.' payable days / '.$run->payrollPeriod->period_name }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                                                    @csrf
+                                                    <input type="hidden" name="inputs_confirmed" value="1">
+                                                    <x-button type="submit" variant="primary" class="ui-button-compact" :aria-label="'Confirm and save payroll inputs for '.$detail->employee_name_snapshot" data-submitting-label="Saving…">Confirm &amp; Save</x-button>
+                                                </form>
+                                            @endif
+                                            <x-action-menu :label="'Actions for '.$detail->employee_name_snapshot"><x-button icon="edit" variant="secondary" href="{{ route('payroll-details.edit', [$run, $detail]) }}">Edit<span class="sr-only"> {{ $detail->employee_name_snapshot }}</span></x-button></x-action-menu>
+                                        </div>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </x-table>
+            </section>
+        @else
+            <x-card heading="Employee breakdown">
+                <p class="text-muted">No payroll details yet. A payroll preparer can compute this run to generate them.</p>
+            </x-card>
+        @endif
+
+        @if ($run->details->isNotEmpty())
+            <x-card heading="Reports and documents" class="no-print">
                 <div class="flex flex-wrap gap-3">
                     <x-button icon="document" :href="route('payroll-runs.register', $run)">Register</x-button>
                     <x-button icon="document" :href="route('payroll-runs.payslips', $run)">Payslips</x-button>

@@ -19,9 +19,7 @@
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Employee</th>
-                    <th scope="col" class="px-4 py-3 text-left">Position</th>
-                    <th scope="col" class="px-4 py-3 text-left">Department</th>
-                    <th scope="col" class="px-4 py-3 text-left">Type</th>
+                    <th scope="col" class="px-4 py-3 text-left">Position and department</th>
                     <th scope="col" class="px-4 py-3 text-left">Start</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
                     <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
@@ -36,9 +34,7 @@
                             </a>
                             <div class="ui-table-secondary font-mono">{{ $record->employee->employee_number }}</div>
                         </td>
-                        <td class="px-4 py-3">{{ $record->position->position_title }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $record->department->department_name }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $record->employmentType->employment_type_name }}</td>
+                        <td class="px-4 py-3">{{ $record->position->position_title }}<span class="ui-table-secondary">{{ $record->department->department_name }} · {{ $record->employmentType->employment_type_name }}</span></td>
                         <td class="px-4 py-3 text-muted">{{ $record->start_date?->format('M d, Y') }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$record->employment_status" /></td>
                         <td class="px-4 py-3 text-right ui-table-actions">
@@ -48,7 +44,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No employment records.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No employment records.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

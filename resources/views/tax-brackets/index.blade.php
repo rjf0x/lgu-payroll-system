@@ -13,29 +13,25 @@
 
     <div class="min-w-0">
         <x-results :items="$brackets" />
-        <x-table label="Tax Brackets records">
+        <x-table label="Tax Brackets records" :compact="true">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Tax Type</th>
-                    <th scope="col" class="px-4 py-3 text-left">Frequency</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Min Income</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Max Income</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Base Tax</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Marginal Rate</th>
-                    <th scope="col" class="px-4 py-3 text-left">Effective</th>
                     <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($brackets as $bracket)
                     <tr>
-                        <td class="px-4 py-3 ui-table-primary">{{ $bracket->tax_type }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $bracket->pay_frequency }}</td>
+                        <td class="px-4 py-3 ui-table-primary">{{ $bracket->tax_type }}<span class="ui-table-secondary">{{ $bracket->pay_frequency }} · from {{ $bracket->effective_from?->format('M d, Y') }}</span></td>
                         <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $bracket->minimum_income, 2) }}</td>
                         <td class="px-4 py-3 font-mono text-right tabular-nums">{{ $bracket->maximum_income !== null ? '₱'.number_format((float) $bracket->maximum_income, 2) : '—' }}</td>
                         <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $bracket->base_tax, 2) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $bracket->marginal_tax_rate * 100, 2), '0'), '.') }}%</td>
-                        <td class="px-4 py-3 text-muted">{{ $bracket->effective_from?->format('M d, Y') }}</td>
                         <td class="px-4 py-3 text-right ui-table-actions">
                             <x-action-menu :label="'Actions for tax bracket #'.$bracket->getKey()">
                                 @can('compensation.manage')
@@ -45,7 +41,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="px-4 py-8 text-center text-muted">No tax brackets.</td></tr>
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No tax brackets.</td></tr>
                 @endforelse
             </tbody>
         </x-table>

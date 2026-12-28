@@ -9,7 +9,7 @@ use App\Models\PayrollRun;
 
 class PayrollRegisterService
 {
-    public const NOTES = 'Saved payroll labels and amounts; identifiers distinguish components. Missing historical labels use the saved identifier only. Reconciliation differences are saved totals minus their supporting amounts. Employer contributions are not deducted from pay.';
+    public const NOTES = 'Figures are as saved when this payroll was computed. Employer share is paid by the municipality and is not deducted from pay. A reconciliation difference column appears only when a saved total does not match the amounts that make it up.';
 
     /**
      * Never consult current configuration for a historical label or classification.
@@ -43,6 +43,37 @@ class PayrollRegisterService
             'identifier' => substr($header, strlen($name)),
             'showsIdentifier' => $nameCounts[$name] > 1,
         ], $headers, $names);
+    }
+
+    /**
+     * Screen-only group headings over the columns, in register order.
+     *
+     * @param  array<int, string>  $headers
+     * @return list<array{label: string, span: int}>
+     */
+    public function columnGroups(array $headers): array
+    {
+        $groups = [];
+        $label = null;
+        foreach ($headers as $index => $header) {
+            $group = match (true) {
+                $index < 4 => '',
+                str_ends_with($header, 'reconciliation difference') => 'Reconciliation',
+                $label === null || $label === '' => 'Earnings',
+                $headers[$index - 1] === 'Total Compensation' => 'Deductions',
+                $headers[$index - 1] === 'TOTAL DEDUCTIONS' => 'Take-home pay',
+                $headers[$index - 1] === 'Net Take Home Pay' => 'Employer share',
+                default => $label,
+            };
+            if ($group === $label) {
+                $groups[array_key_last($groups)]['span']++;
+            } else {
+                $groups[] = ['label' => $group, 'span' => 1];
+            }
+            $label = $group;
+        }
+
+        return $groups;
     }
 
     /** Same identifiers with different saved descriptions remain separate columns. */
