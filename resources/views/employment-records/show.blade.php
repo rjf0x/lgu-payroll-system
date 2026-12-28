@@ -5,10 +5,10 @@
 
 @section('content')
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
+        <div class="ui-card">
             <dl class="space-y-4 text-sm">
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Employee</dt>
+                    <dt class="ui-muted-label">Employee</dt>
                     <dd class="mt-1">
                         <a href="{{ route('employees.show', $employmentRecord->employee) }}" class="text-brand hover:underline">
                             {{ $employmentRecord->employee->full_name }}
@@ -16,30 +16,30 @@
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Position</dt>
+                    <dt class="ui-muted-label">Position</dt>
                     <dd class="mt-1">{{ $employmentRecord->position->position_title }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Department</dt>
+                    <dt class="ui-muted-label">Department</dt>
                     <dd class="mt-1">{{ $employmentRecord->department->department_name }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Employment Type</dt>
+                    <dt class="ui-muted-label">Employment Type</dt>
                     <dd class="mt-1">{{ $employmentRecord->employmentType->employment_type_name }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Appointment No.</dt>
+                    <dt class="ui-muted-label">Appointment No.</dt>
                     <dd class="mt-1">{{ $employmentRecord->appointment_number ?: '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Period</dt>
+                    <dt class="ui-muted-label">Period</dt>
                     <dd class="mt-1">
                         {{ $employmentRecord->start_date?->format('M d, Y') }}
                         – {{ $employmentRecord->end_date?->format('M d, Y') ?? 'present' }}
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
+                    <dt class="ui-muted-label">Status</dt>
                     <dd class="mt-1"><x-status :value="$employmentRecord->employment_status" /></dd>
                 </div>
             </dl>
@@ -67,7 +67,7 @@
                         <a href="{{ route('compensation-profiles.show', $profile) }}" class="text-brand hover:underline">
                             {{ $profile->gradeStep
                                 ? 'SG '.$profile->gradeStep->grade_number.' Step '.$profile->gradeStep->step_number.' — ₱'.number_format((float) $profile->gradeStep->monthly_salary, 2)
-                                : ucfirst(strtolower($profile->pay_basis)).' — ₱'.number_format((float) $profile->basic_rate, 2) }}
+                                : \App\Services\DisplayLabel::for($profile->pay_basis).' — ₱'.number_format((float) $profile->basic_rate, 2) }}
                         </a>
                         <span class="text-xs text-muted">
                             {{ $profile->effective_from?->format('M d, Y') }} – {{ $profile->effective_to?->format('M d, Y') ?? 'present' }}
@@ -94,7 +94,7 @@
                     @forelse ($employmentRecord->history as $entry)
                         <tr>
                             <td class="px-4 py-3">{{ $entry->effective_date?->format('M d, Y') }}</td>
-                            <td class="px-4 py-3">{{ str_replace('_', ' ', $entry->change_type) }}</td>
+                            <td class="px-4 py-3">{{ \App\Services\DisplayLabel::for($entry->change_type) }}</td>
                             <td class="px-4 py-3">{{ $entry->fromDepartment?->department_name ?? 'Not recorded' }} / {{ $entry->fromPosition?->position_title ?? 'Not recorded' }}</td>
                             <td class="px-4 py-3">{{ $entry->toDepartment?->department_name ?? 'Not recorded' }} / {{ $entry->toPosition?->position_title ?? 'Not recorded' }}</td>
                             <td class="px-4 py-3">{{ $entry->recordedBy?->username ?? 'Unavailable user' }}</td>

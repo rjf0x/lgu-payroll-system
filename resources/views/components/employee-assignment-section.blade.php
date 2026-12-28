@@ -5,7 +5,7 @@
     <ul class="divide-y divide-line">
         @forelse ($records as $record)
             <li class="py-3 text-sm">
-                <p class="font-semibold">{{ $kind === 'compensation' ? str_replace('_', ' ', $record->pay_basis) : ($kind === 'earnings' ? $record->earningType->earning_name : $record->deductionType->deduction_name) }}</p>
+                <p class="font-semibold">{{ $kind === 'compensation' ? \App\Services\DisplayLabel::for($record->pay_basis) : ($kind === 'earnings' ? $record->earningType->earning_name : $record->deductionType->deduction_name) }}</p>
                 <p class="text-muted">{{ $record->employmentRecord->position->position_title }} · Effective {{ $record->effective_from?->format('M d, Y') }}{{ $record->effective_to ? ' to '.$record->effective_to->format('M d, Y') : ' onwards' }}</p>
                 @if ($kind === 'compensation')
                     @php($rate = $record->basic_rate ?? $record->gradeStep?->monthly_salary)
@@ -17,7 +17,7 @@
                 @else
                     <p class="mt-1 tabular-nums">{{ $record->amount !== null ? '₱'.number_format((float) $record->amount, 2) : 'No fixed amount' }}{{ $record->percentage !== null ? ' · '.number_format((float) $record->percentage, 2).'%' : '' }}</p>
                     @if ($kind === 'earnings')
-                        <p class="mt-1 text-muted">Frequency: {{ \Illuminate\Support\Str::headline(strtolower($record->frequency)) }}</p>
+                        <p class="mt-1 text-muted">Frequency: {{ \App\Services\DisplayLabel::for($record->frequency) }}</p>
                     @else
                         <div class="mt-2"><x-status :value="$record->status" /></div>
                     @endif

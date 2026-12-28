@@ -4,14 +4,14 @@
 @section('heading', $position->position_title)
 
 @section('content')
-    <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="ui-card">
         <dl class="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Code</dt>
+                <dt class="ui-muted-label">Code</dt>
                 <dd class="mt-1 font-mono text-xs">{{ $position->position_code }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Department</dt>
+                <dt class="ui-muted-label">Department</dt>
                 <dd class="mt-1">
                     <a href="{{ route('departments.show', $position->department) }}" class="text-brand hover:underline">
                         {{ $position->department->department_name }}
@@ -19,15 +19,15 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Salary Grade</dt>
+                <dt class="ui-muted-label">Salary Grade</dt>
                 <dd class="mt-1">{{ $position->salary_grade ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
+                <dt class="ui-muted-label">Status</dt>
                 <dd class="mt-1"><x-status :value="$position->status" /></dd>
             </div>
             <div class="sm:col-span-2">
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Description</dt>
+                <dt class="ui-muted-label">Description</dt>
                 <dd class="mt-1 text-ink">{{ $position->description ?: '—' }}</dd>
             </div>
         </dl>

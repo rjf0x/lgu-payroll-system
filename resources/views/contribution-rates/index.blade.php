@@ -4,12 +4,11 @@
 @section('heading', 'Contribution Rates')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Effective-dated GSIS, PhilHealth, and Pag-IBIG rates.</p>
+    <x-page-header description="Effective-dated GSIS, PhilHealth, and Pag-IBIG rates.">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('contribution-rates.create') }}">Add Rate</x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$rates" />
@@ -22,25 +21,25 @@
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Employee</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Employer</th>
                     <th scope="col" class="px-4 py-3 text-left">Effective</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($rates as $rate)
                     <tr>
-                        <td class="px-4 py-3 ui-table-primary">{{ $rate->contribution_type }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $rate->minimum_compensation, 2) }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">{{ $rate->maximum_compensation !== null ? '₱'.number_format((float) $rate->maximum_compensation, 2) : '—' }}</td>
+                        <td class="px-4 py-3 ui-table-primary">{{ \App\Services\DisplayLabel::for($rate->contribution_type) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$rate->minimum_compensation" symbol /></td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$rate->maximum_compensation" symbol /></td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $rate->employee_rate * 100, 2), '0'), '.') }}%</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $rate->employer_rate * 100, 2), '0'), '.') }}%</td>
                         <td class="px-4 py-3 text-muted">{{ $rate->effective_from?->format('M d, Y') }} – {{ $rate->effective_to?->format('M d, Y') ?? 'present' }}</td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for contribution rate #'.$rate->getKey()">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('contribution-rates.edit', $rate) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('contribution-rates.edit', $rate)" :aria-label="'Edit contribution rate #'.$rate->getKey()" :title="'Edit contribution rate #'.$rate->getKey()">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No contribution rates.</td></tr>

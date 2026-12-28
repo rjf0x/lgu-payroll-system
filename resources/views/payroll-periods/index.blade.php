@@ -13,7 +13,7 @@
     <dl class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label="All payroll period statistics">
         @foreach ($statistics as $label => $count)
             <div class="flex items-baseline gap-2">
-                <dt class="text-muted">{{ $label }}</dt>
+                <dt class="ui-muted-label">{{ $label }}</dt>
                 <dd class="font-semibold tabular-nums text-ink">{{ number_format($count) }}</dd>
             </div>
         @endforeach
@@ -62,7 +62,7 @@
     <div class="min-w-0">
         <h2 class="mb-2 text-lg font-semibold text-navy">Payroll schedules</h2>
         <p class="mb-4 text-sm text-muted">Newest coverage first. Open and Closed describe the period; Processing and Finalized describe its payroll runs.</p>
-        <x-results :items="$periods" />
+        <x-results :items="$periods" :filtered="array_filter($filters) !== []" />
         <x-table label="Payroll Periods records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -76,7 +76,7 @@
             <tbody>
                 @forelse ($periods as $period)
                     <tr>
-                        <td class="px-4 py-3 font-medium ui-table-primary">{{ $period->period_name }}<span class="ui-table-secondary font-normal">{{ ucfirst(strtolower($period->payroll_type)) }}</span></td>
+                        <td class="px-4 py-3 font-medium ui-table-primary">{{ $period->period_name }}<span class="ui-table-secondary font-normal">{{ \App\Services\DisplayLabel::for($period->payroll_type) }}</span></td>
                         <td class="px-4 py-3">{{ $period->start_date?->format('M d, Y') }} – {{ $period->end_date?->format('M d, Y') }}<span class="ui-table-secondary">Pay date {{ $period->pay_date?->format('M d, Y') }}</span></td>
                         <td class="px-4 py-3 text-center"><x-status :value="$period->status" /></td>
                         <td class="px-4 py-3 text-right tabular-nums">

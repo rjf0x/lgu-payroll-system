@@ -384,7 +384,7 @@ class PayrollVerificationTest extends TestCase
         $legacy = PayrollRun::factory()->create(['status' => PayrollRun::STATUS_FINALIZED]);
         $anchor = $this->historicalSimulatedAnchor($legacy, $user);
         $this->actingAs($user)->get(route('blockchain.index'))->assertOk()
-            ->assertSee('Payroll registrations')->assertSee('Legacy anchors')->assertSee('Simulated local proof')
+            ->assertSee('Payroll registrations')->assertSee('Earlier proofs')->assertSee('Simulated local proof')
             ->assertSee(route('payroll-registrations.show', $registration))->assertSee(route('blockchain-anchors.show', $anchor));
         $this->get(route('payroll-runs.show', $registration->payrollRun))->assertOk()
             ->assertSee('View registration &amp; verify', false)->assertDontSee('Anchor finalized payroll');

@@ -13,17 +13,16 @@
             </div>
         </x-card>
     @endif
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Grade-and-step or direct-rate compensation attached to an employment record.</p>
+    <x-page-header description="Grade-and-step or direct-rate compensation attached to an employment record.">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('compensation-profiles.create') }}">
                 Add Compensation Profile
             </x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$profiles" />
+        <x-results :items="$profiles" :filtered="$filterEmployee !== null" />
         <x-table label="Compensation Profiles records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -31,7 +30,9 @@
                     <th scope="col" class="px-4 py-3 text-left">Basis</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Rate</th>
                     <th scope="col" class="px-4 py-3 text-left">Effective</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
@@ -39,27 +40,24 @@
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">
                             <a href="{{ route('compensation-profiles.show', $profile) }}" class="font-medium text-brand hover:underline">
-                                {{ $profile->employmentRecord->employee->full_name }}
+                                {{ $profile->employmentRecord->employee->list_name }}
                             </a>
                             <div class="ui-table-secondary">{{ $profile->employmentRecord->position->position_title }}</div>
                         </td>
                         <td class="px-4 py-3 text-muted">
-                            {{ $profile->gradeStep ? 'Grade & Step' : ucfirst(strtolower($profile->pay_basis)) }}
+                            {{ $profile->gradeStep ? 'Grade & Step' : \App\Services\DisplayLabel::for($profile->pay_basis) }}
                         </td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">
-                            ₱{{ number_format((float) ($profile->gradeStep->monthly_salary ?? $profile->basic_rate), 2) }}
+                        <td class="px-4 py-3 text-right tabular-nums">
+                            <x-money :value="($profile->gradeStep->monthly_salary ?? $profile->basic_rate)" symbol />
                         </td>
                         <td class="px-4 py-3 text-muted">
                             {{ $profile->effective_from?->format('M d, Y') }} – {{ $profile->effective_to?->format('M d, Y') ?? 'present' }}
                         </td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for compensation profile #'.$profile->getKey()">
-                                <x-button icon="view" variant="secondary" href="{{ route('compensation-profiles.show', $profile) }}">View</x-button>
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('compensation-profiles.edit', $profile) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('compensation-profiles.edit', $profile)" :aria-label="'Edit compensation profile of '.$profile->employmentRecord->employee->full_name" :title="'Edit compensation profile of '.$profile->employmentRecord->employee->full_name">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No compensation profiles.</td></tr>

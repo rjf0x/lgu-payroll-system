@@ -53,6 +53,18 @@ class Employee extends Model
         ]))));
     }
 
+    /**
+     * "Last, First Middle Suffix", for lists ordered or searched by surname.
+     */
+    protected function listName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $givenNames = implode(' ', array_filter([$this->first_name, $this->middle_name, $this->suffix]));
+
+            return implode(', ', array_filter([$this->last_name, $givenNames]));
+        });
+    }
+
     public function user(): HasOne
     {
         return $this->hasOne(User::class, 'employee_id', 'employee_id');

@@ -29,9 +29,9 @@
                     <tr>
                         <td class="px-5 py-3 ui-table-primary">{{ $department ?: '—' }}</td>
                         <td class="px-5 py-3 text-right tabular-nums">{{ $totals['count'] }}</td>
-                        <td class="px-5 py-3 font-mono text-right tabular-nums">{{ number_format($totals['gross'], 2) }}</td>
-                        <td class="px-5 py-3 font-mono text-right tabular-nums">{{ number_format($totals['deductions'], 2) }}</td>
-                        <td class="px-5 py-3 font-mono font-semibold text-right tabular-nums">{{ number_format($totals['net'], 2) }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums"><x-money :value="$totals['gross']" /></td>
+                        <td class="px-5 py-3 text-right tabular-nums"><x-money :value="$totals['deductions']" /></td>
+                        <td class="px-5 py-3 font-semibold text-right tabular-nums"><x-money :value="$totals['net']" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-5 py-8 text-center text-muted">No details for this run.</td></tr>
@@ -42,9 +42,9 @@
                     <tr>
                         <td class="px-5 py-3 ui-table-primary">TOTAL</td>
                         <td class="px-5 py-3 text-right tabular-nums">{{ $byDepartment->sum('count') }}</td>
-                        <td class="px-5 py-3 font-mono text-right tabular-nums">{{ number_format($byDepartment->sum('gross'), 2) }}</td>
-                        <td class="px-5 py-3 font-mono text-right tabular-nums">{{ number_format($byDepartment->sum('deductions'), 2) }}</td>
-                        <td class="px-5 py-3 font-mono text-right tabular-nums">{{ number_format($byDepartment->sum('net'), 2) }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums"><x-money :value="$byDepartment->sum('gross')" /></td>
+                        <td class="px-5 py-3 text-right tabular-nums"><x-money :value="$byDepartment->sum('deductions')" /></td>
+                        <td class="px-5 py-3 text-right tabular-nums"><x-money :value="$byDepartment->sum('net')" /></td>
                     </tr>
                 </tfoot>
             @endif

@@ -4,6 +4,8 @@ import './action-menus.js';
 import './payroll-detail.js';
 import './dependent-options.js';
 import './existing-runs.js';
+import './overflow-hint.js';
+import './copy-text.js';
 // Before page-loading, which needs to know whether leaving the page was questioned.
 import './unsaved-changes.js';
 import './page-loading.js';

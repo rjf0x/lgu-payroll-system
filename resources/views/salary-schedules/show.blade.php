@@ -4,22 +4,22 @@
 @section('heading', $schedule->schedule_name)
 
 @section('content')
-    <div class="mb-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="mb-5 ui-card">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-4">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Effective From</dt>
+                <dt class="ui-muted-label">Effective From</dt>
                 <dd class="mt-1">{{ $schedule->effective_from?->format('M d, Y') }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Effective To</dt>
+                <dt class="ui-muted-label">Effective To</dt>
                 <dd class="mt-1">{{ $schedule->effective_to?->format('M d, Y') ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Reference</dt>
+                <dt class="ui-muted-label">Reference</dt>
                 <dd class="mt-1">{{ $schedule->reference_document ?: '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
+                <dt class="ui-muted-label">Status</dt>
                 <dd class="mt-1"><x-status :value="$schedule->status" /></dd>
             </div>
         </dl>
@@ -47,7 +47,9 @@
                     <th scope="col" class="px-4 py-3 text-right tabular-nums ui-table-primary">Grade</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Step</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Monthly Salary</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
@@ -55,14 +57,12 @@
                     <tr>
                         <td class="px-4 py-3 text-right tabular-nums ui-table-primary">SG {{ $step->grade_number }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">Step {{ $step->step_number }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $step->monthly_salary, 2) }}</td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for salary grade '.$step->grade_number.' step '.$step->step_number">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('salary-grade-steps.edit', $step) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$step->monthly_salary" symbol /></td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('salary-grade-steps.edit', $step)" :aria-label="'Edit salary grade '.$step->grade_number.' step '.$step->step_number" :title="'Edit salary grade '.$step->grade_number.' step '.$step->step_number">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="4" class="px-4 py-8 text-center text-muted">No grade steps yet.</td></tr>

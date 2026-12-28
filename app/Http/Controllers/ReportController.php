@@ -67,20 +67,22 @@ class ReportController extends Controller
 
     public function deductions(Request $request, PayrollRun $payrollRun, PayrollRegisterService $register): View
     {
-        $payrollRun->load(['payrollPeriod', 'details.deductions']);
+        $payrollRun->load(['payrollPeriod', 'details.deductions', 'details.employmentRecord.employee']);
         $deductions = $payrollRun->details->flatMap(fn (PayrollDetail $detail) => $detail->deductions->map(fn (PayrollDeduction $deduction): array => [
             'deduction_type_id' => $deduction->deduction_type_id,
             'name' => $register->label($deduction),
             'payroll_detail_id' => $detail->getKey(),
             'employee_number' => $detail->employee_number_snapshot,
             'employee_name' => $detail->employee_name_snapshot,
+            /* The saved name stays on the report; the surname only decides the order. */
+            'sort_name' => $detail->employmentRecord?->employee?->list_name ?? $detail->employee_name_snapshot,
             'department' => $detail->department_snapshot,
             'amount' => (float) $deduction->amount,
         ]));
         $groups = $deductions->groupBy('deduction_type_id')->map(function (Collection $deductions): array {
             $employees = $deductions->groupBy('payroll_detail_id')->map(fn (Collection $rows): array => [
                 ...$rows->first(), 'amount' => round((float) $rows->sum('amount'), 2),
-            ])->sortBy('employee_name')->values();
+            ])->sortBy('sort_name', SORT_NATURAL | SORT_FLAG_CASE)->values();
 
             return [
                 'name' => $deductions->pluck('name')->unique()->sort()->implode(' / '),
@@ -88,6 +90,12 @@ class ReportController extends Controller
                 'total' => round((float) $employees->sum('amount'), 2),
             ];
         })->sortBy('name');
+        $headings = $register->headings($groups->pluck('name')->all());
+        $groups = $groups->keys()->values()->mapWithKeys(function (int|string $typeId, int $index) use ($groups, $headings): array {
+            $heading = $headings[$index];
+
+            return [$typeId => [...$groups[$typeId], 'name' => $heading['name'].($heading['showsIdentifier'] ? $heading['identifier'] : '')]];
+        });
         $filters = $request->validate([
             'deduction_type_id' => ['nullable', 'integer', Rule::in($groups->keys()->all())],
         ]);

@@ -4,14 +4,13 @@
 @section('heading', 'Departments')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Organizational units used by positions and employment records.</p>
+    <x-page-header description="Organizational units used by positions and employment records.">
         @can('employees.manage')
             <x-button icon="add" variant="primary" href="{{ route('departments.create') }}">
                 Add Department
             </x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$departments" />
@@ -22,24 +21,23 @@
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Name</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Positions</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('employees.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($departments as $department)
                     <tr>
                         <td class="px-4 py-3 font-mono text-xs">{{ $department->department_code }}</td>
-                        <td class="px-4 py-3 ui-table-primary">{{ $department->department_name }}</td>
+                        <td class="px-4 py-3 ui-table-primary"><a href="{{ route('departments.show', $department) }}">{{ $department->department_name }}</a></td>
                         <td class="px-4 py-3 text-center"><x-status :value="$department->status" /></td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $department->positions_count }}</td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for '.$department->department_name">
-                                <x-button icon="view" variant="secondary" href="{{ route('departments.show', $department) }}">View</x-button>
-                                @can('employees.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('departments.edit', $department) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('employees.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('departments.edit', $department)" :aria-label="'Edit '.$department->department_name" :title="'Edit '.$department->department_name">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No departments yet.</td></tr>

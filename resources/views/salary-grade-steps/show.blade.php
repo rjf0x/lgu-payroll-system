@@ -4,10 +4,10 @@
 @section('heading', 'SG '.$gradeStep->grade_number.' Step '.$gradeStep->step_number)
 
 @section('content')
-    <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="ui-card">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-4">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Schedule</dt>
+                <dt class="ui-muted-label">Schedule</dt>
                 <dd class="mt-1">
                     <a href="{{ route('salary-schedules.show', $gradeStep->salarySchedule) }}" class="text-brand hover:underline">
                         {{ $gradeStep->salarySchedule->schedule_name }}
@@ -15,16 +15,16 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Grade</dt>
+                <dt class="ui-muted-label">Grade</dt>
                 <dd class="mt-1">{{ $gradeStep->grade_number }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Step</dt>
+                <dt class="ui-muted-label">Step</dt>
                 <dd class="mt-1">{{ $gradeStep->step_number }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Monthly Salary</dt>
-                <dd class="mt-1 font-mono">₱{{ number_format((float) $gradeStep->monthly_salary, 2) }}</dd>
+                <dt class="ui-muted-label">Monthly Salary</dt>
+                <dd class="mt-1"><x-money :value="$gradeStep->monthly_salary" symbol /></dd>
             </div>
         </dl>
 

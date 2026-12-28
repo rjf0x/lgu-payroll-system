@@ -4,12 +4,11 @@
 @section('heading', 'Deduction Types')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Loan, contribution, GABE, and other deduction definitions.</p>
+    <x-page-header description="Loan, contribution, GABE, and other deduction definitions.">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('deduction-types.create') }}">Add Deduction Type</x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$deductionTypes" />
@@ -22,25 +21,25 @@
                     <th scope="col" class="px-4 py-3 text-left">Statutory</th>
                     <th scope="col" class="px-4 py-3 text-left">Pre-tax</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($deductionTypes as $deductionType)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $deductionType->deduction_name }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $deductionType->deduction_category }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $deductionType->computation_type }}</td>
+                        <td class="px-4 py-3 text-muted">{{ \App\Services\DisplayLabel::for($deductionType->deduction_category) }}</td>
+                        <td class="px-4 py-3 text-muted">{{ \App\Services\DisplayLabel::for($deductionType->computation_type) }}</td>
                         <td class="px-4 py-3">{{ $deductionType->is_statutory ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3">{{ $deductionType->is_pre_tax ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$deductionType->status" /></td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for '.$deductionType->deduction_name">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('deduction-types.edit', $deductionType) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('deduction-types.edit', $deductionType)" :aria-label="'Edit '.$deductionType->deduction_name" :title="'Edit '.$deductionType->deduction_name">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No deduction types.</td></tr>

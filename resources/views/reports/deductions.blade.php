@@ -21,21 +21,20 @@
     <section @class(['mb-6', 'print-keep' => $visibleGroups->count() <= 20]) aria-labelledby="deduction-totals-heading">
         <h2 id="deduction-totals-heading" class="mb-3 text-lg font-semibold">Deduction totals</h2>
         <x-table label="Deduction totals for this payroll run">
-            <thead><tr><th scope="col" class="ui-table-primary">Deduction</th><th scope="col" class="text-right tabular-nums">Employees</th><th scope="col" class="text-right tabular-nums">Amount (PHP)</th><th scope="col" class="no-print text-right ui-table-actions">Report</th></tr></thead>
+            <thead><tr><th scope="col" class="ui-table-primary">Deduction</th><th scope="col" class="text-right tabular-nums">Employees</th><th scope="col" class="text-right tabular-nums">Amount (PHP)</th></tr></thead>
             <tbody>
                 @forelse ($visibleGroups as $typeId => $group)
                     <tr>
-                        <th scope="row" class="ui-table-primary">{{ $group['name'] }}</th>
+                        <th scope="row" class="ui-table-primary"><a href="{{ route('reports.deductions', [$run, 'deduction_type_id' => $typeId]) }}" aria-label="{{ $group['name'] }}, view employee breakdown">{{ $group['name'] }}</a></th>
                         <td class="text-right tabular-nums">{{ $group['employees']->count() }}</td>
-                        <td class="font-mono text-right tabular-nums">{{ number_format($group['total'], 2) }}</td>
-                        <td class="no-print text-right ui-table-actions"><x-action-menu :label="'Actions for deduction report #'.$typeId"><x-button icon="view" :href="route('reports.deductions', [$run, 'deduction_type_id' => $typeId])">View report</x-button></x-action-menu></td>
+                        <td class="text-right tabular-nums"><x-money :value="$group['total']" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4">No deductions have been recorded for this payroll run.</td></tr>
+                    <tr><td colspan="3">No deductions have been recorded for this payroll run.</td></tr>
                 @endforelse
             </tbody>
             @if ($visibleGroups->isNotEmpty())
-                <tfoot><tr class="font-semibold"><th scope="row" class="ui-table-primary">Total deductions</th><td></td><td class="font-mono text-right tabular-nums">{{ number_format($visibleGroups->sum('total'), 2) }}</td><td class="no-print ui-table-actions"></td></tr></tfoot>
+                <tfoot><tr class="font-semibold"><th scope="row" class="ui-table-primary">Total deductions</th><td></td><td class="text-right tabular-nums">{{ number_format($visibleGroups->sum('total'), 2) }}</td></tr></tfoot>
             @endif
         </x-table>
     </section>
@@ -56,11 +55,11 @@
                             <td>{{ $employee['employee_number'] }}</td>
                             <th scope="row" class="ui-table-primary">{{ $employee['employee_name'] }}</th>
                             <td>{{ $employee['department'] ?: 'Unassigned' }}</td>
-                            <td class="font-mono text-right tabular-nums">{{ number_format($employee['amount'], 2) }}</td>
+                            <td class="text-right tabular-nums"><x-money :value="$employee['amount']" /></td>
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot><tr class="font-semibold"><th scope="row" colspan="3">Total {{ $group['name'] }}</th><td class="font-mono text-right tabular-nums">{{ number_format($group['total'], 2) }}</td></tr></tfoot>
+                <tfoot><tr class="font-semibold"><th scope="row" colspan="3">Total {{ $group['name'] }}</th><td class="text-right tabular-nums">{{ number_format($group['total'], 2) }}</td></tr></tfoot>
             </x-table>
         </section>
     @endforeach

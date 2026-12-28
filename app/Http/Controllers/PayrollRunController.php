@@ -31,17 +31,22 @@ class PayrollRunController extends Controller
     public function index(Request $request): View
     {
         $status = $request->string('status')->toString() ?: null;
+        $periodId = $request->filled('payroll_period_id') ? $request->integer('payroll_period_id') : null;
+        $awaitingApproval = $status === PayrollRun::STATUS_PENDING_APPROVAL;
 
         $runs = PayrollRun::query()
             ->with(['payrollPeriod', 'createdBy'])
             ->withCount('details')
             ->when($status !== null, fn ($query) => $query->where('status', $status))
-            ->when($request->filled('payroll_period_id'), fn ($query) => $query->where('payroll_period_id', $request->integer('payroll_period_id')))
+            ->when($periodId !== null, fn ($query) => $query->where('payroll_period_id', $periodId))
+            ->when($awaitingApproval, fn ($query) => $query->with('submittedBy')->withSum('details', 'net_pay'))
             ->orderByDesc('payroll_run_id')
             ->paginate(15)
             ->withQueryString();
 
-        return view('payroll-runs.index', compact('runs', 'status'));
+        $periods = PayrollPeriod::orderByDesc('start_date')->get();
+
+        return view('payroll-runs.index', compact('runs', 'status', 'periods', 'periodId', 'awaitingApproval'));
     }
 
     public function create(): View

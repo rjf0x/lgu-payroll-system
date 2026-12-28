@@ -4,12 +4,11 @@
 @section('heading', 'Tax Brackets')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Effective-dated withholding tax brackets.</p>
+    <x-page-header description="Effective-dated withholding tax brackets.">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('tax-brackets.create') }}">Add Bracket</x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$brackets" />
@@ -21,24 +20,24 @@
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Max Income</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Base Tax</th>
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">Marginal Rate</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($brackets as $bracket)
                     <tr>
-                        <td class="px-4 py-3 ui-table-primary">{{ $bracket->tax_type }}<span class="ui-table-secondary">{{ $bracket->pay_frequency }} · from {{ $bracket->effective_from?->format('M d, Y') }}</span></td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $bracket->minimum_income, 2) }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">{{ $bracket->maximum_income !== null ? '₱'.number_format((float) $bracket->maximum_income, 2) : '—' }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">₱{{ number_format((float) $bracket->base_tax, 2) }}</td>
+                        <td class="px-4 py-3 ui-table-primary">{{ \App\Services\DisplayLabel::for($bracket->tax_type) }}<span class="ui-table-secondary">{{ \App\Services\DisplayLabel::for($bracket->pay_frequency) }} · from {{ $bracket->effective_from?->format('M d, Y') }}</span></td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$bracket->minimum_income" symbol /></td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$bracket->maximum_income" symbol /></td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$bracket->base_tax" symbol /></td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $bracket->marginal_tax_rate * 100, 2), '0'), '.') }}%</td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for tax bracket #'.$bracket->getKey()">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('tax-brackets.edit', $bracket) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('tax-brackets.edit', $bracket)" :aria-label="'Edit tax bracket #'.$bracket->getKey()" :title="'Edit tax bracket #'.$bracket->getKey()">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-8 text-center text-muted">No tax brackets.</td></tr>

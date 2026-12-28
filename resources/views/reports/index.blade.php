@@ -14,13 +14,13 @@
 
     <section aria-labelledby="payroll-reports-heading" class="mb-8 min-w-0">
         <h2 id="payroll-reports-heading" class="mb-3 text-lg font-semibold">Payroll reports</h2>
-        <x-results :items="$runs" />
+        <x-results :items="$runs" :filtered="array_filter($filters) !== []" />
         <x-table label="Payroll reports by period">
             <thead><tr><th scope="col" class="ui-table-primary">Period / pay date</th><th scope="col">Run</th><th scope="col" class="text-center">Status</th><th scope="col" class="text-right tabular-nums">Employees</th><th scope="col" class="text-right ui-table-actions">Available reports</th></tr></thead>
             <tbody>
                 @forelse ($runs as $run)
                     <tr>
-                        <td class="ui-table-primary">{{ $run->payrollPeriod->period_name }}<span class="ui-table-secondary">Pay date {{ $run->payrollPeriod->pay_date?->format('M d, Y') }}</span></td>
+                        <td class="ui-table-primary"><a href="{{ route('payroll-runs.show', $run) }}">{{ $run->payrollPeriod->period_name }}</a><span class="ui-table-secondary">Pay date {{ $run->payrollPeriod->pay_date?->format('M d, Y') }}</span></td>
                         <td>#{{ $run->run_number }}</td>
                         <td class="text-center"><x-status :value="$run->status" /></td>
                         <td class="text-right tabular-nums">{{ $run->details_count }}</td>
@@ -34,7 +34,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5">No payroll runs match these filters.</td></tr>
+                    <tr><td colspan="5">{{ array_filter($filters) !== [] ? 'No payroll runs match these filters.' : 'No payroll runs yet.' }}</td></tr>
                 @endforelse
             </tbody>
         </x-table>
@@ -51,7 +51,7 @@
                 @forelse ($reports as $report)
                     @php($reportRun = $reportScopes->get($report->getKey()))
                     <tr>
-                        <td class="ui-table-primary">{{ \Illuminate\Support\Str::headline(strtolower($report->report_type)) }}<span class="ui-table-secondary">Download request</span></td>
+                        <td class="ui-table-primary">{{ \App\Services\DisplayLabel::for($report->report_type) }}<span class="ui-table-secondary">Download request</span></td>
                         <td class="ui-wrap">
                             @if ($reportRun)
                                 <a href="{{ route('payroll-runs.register', $reportRun) }}">{{ $reportRun->payrollPeriod->period_name }} · Run #{{ $reportRun->run_number }}</a>

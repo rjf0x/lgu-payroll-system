@@ -9,15 +9,15 @@
         <x-button icon="back" href="{{ route('audit-logs.index') }}">Back to audit trail</x-button>
     </div>
     <dl class="ui-card mb-5 grid gap-4 text-sm sm:grid-cols-2">
-        <div><dt class="font-semibold">Action</dt><dd class="break-words">{{ $log->module }} / {{ $log->action }}</dd></div>
-        <div><dt class="font-semibold">Recorded at</dt><dd><x-local-time :value="$log->created_at" format="M d, Y H:i:s" /></dd></div>
-        <div><dt class="font-semibold">Recorded by</dt><dd>{{ $after['audit_actor']['username'] ?? $log->user?->username ?? 'System / unavailable user' }}</dd></div>
-        <div><dt class="font-semibold">Record</dt><dd>{{ $log->record_table ?? 'Not applicable' }} #{{ $log->record_id }}</dd></div>
+        <div><dt class="ui-muted-label">Action</dt><dd class="break-words">{{ \App\Services\DisplayLabel::for($log->module) }} / {{ \App\Services\DisplayLabel::for($log->action) }}</dd></div>
+        <div><dt class="ui-muted-label">Recorded at</dt><dd><x-local-time :value="$log->created_at" format="M d, Y H:i:s" /></dd></div>
+        <div><dt class="ui-muted-label">Recorded by</dt><dd>{{ $after['audit_actor']['username'] ?? $log->user?->username ?? 'System / unavailable user' }}</dd></div>
+        <div><dt class="ui-muted-label">Record</dt><dd>{{ \App\Services\DisplayLabel::record($log->record_table, $log->record_id) }}</dd></div>
         @if ($changes['reasons'] !== [])
-            <div class="sm:col-span-2"><dt class="font-semibold">Reason</dt>@foreach ($changes['reasons'] as $reason)<dd class="break-words">{{ $reason }}</dd>@endforeach</div>
+            <div class="sm:col-span-2"><dt class="ui-muted-label">Reason</dt>@foreach ($changes['reasons'] as $reason)<dd class="break-words">{{ $reason }}</dd>@endforeach</div>
         @endif
         @isset($after['audit_context']['effective_date'])
-            <div><dt class="font-semibold">Effective date</dt><dd>{{ $after['audit_context']['effective_date'] }}</dd></div>
+            <div><dt class="ui-muted-label">Effective date</dt><dd>{{ $after['audit_context']['effective_date'] }}</dd></div>
         @endisset
     </dl>
 

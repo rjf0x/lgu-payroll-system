@@ -24,7 +24,7 @@
 
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <p>{{ number_format($employees->total()) }} {{ $employees->total() === 1 ? 'employee' : 'employees' }}{{ $search !== '' ? ' matching your search' : '' }}</p>
-        <p>Scroll within the table to see all columns.</p>
+        <p data-overflow-hint="Employee directory" hidden>Scroll within the table to see all columns.</p>
     </div>
         <x-table label="Employee directory">
             <thead>
@@ -41,9 +41,9 @@
                     <tr>
                         <td class="font-mono">{{ $employee->employee_number }}</td>
                         <td class="px-4 py-3 ui-table-primary">
-                            <a href="{{ route('employees.show', ['employee' => $employee] + request()->only(['q', 'page'])) }}" class="font-medium text-brand hover:underline">{{ $employee->full_name }}</a>
+                            <a href="{{ route('employees.show', ['employee' => $employee] + request()->only(['q', 'page'])) }}" class="font-medium text-brand hover:underline">{{ $employee->list_name }}</a>
                         </td>
-                        <td class="px-4 py-3 text-muted">{{ $employee->sex }}</td>
+                        <td class="px-4 py-3 text-muted">{{ \App\Services\DisplayLabel::for($employee->sex) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $employee->employment_records_count }}</td>
                         <td class="px-4 py-3 text-right ui-table-actions">
                             <x-action-menu :label="'Actions for '.$employee->full_name">

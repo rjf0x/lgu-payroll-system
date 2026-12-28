@@ -17,8 +17,8 @@
         <div class="min-w-0">
             <x-card heading="Personal details">
                 <dl class="space-y-4 text-sm">
-                    @foreach (['Employee number' => $employee->employee_number, 'Sex' => $employee->sex, 'Civil status' => $employee->civil_status, 'Birth date' => $employee->birth_date?->format('M d, Y'), 'Email' => $employee->email, 'Contact number' => $employee->contact_number, 'Address' => $employee->address] as $label => $value)
-                        <div><dt class="text-muted">{{ $label }}</dt><dd class="mt-1 break-words font-medium">{{ $value ?: 'Not provided' }}</dd></div>
+                    @foreach (['Employee number' => $employee->employee_number, 'Sex' => \App\Services\DisplayLabel::for($employee->sex), 'Civil status' => \App\Services\DisplayLabel::for($employee->civil_status), 'Birth date' => $employee->birth_date?->format('M d, Y'), 'Email' => $employee->email, 'Contact number' => $employee->contact_number, 'Address' => $employee->address] as $label => $value)
+                        <div><dt class="ui-muted-label">{{ $label }}</dt><dd class="mt-1 break-words font-medium">{{ $value ?: 'Not provided' }}</dd></div>
                     @endforeach
                 </dl>
             </x-card>

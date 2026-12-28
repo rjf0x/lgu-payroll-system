@@ -32,41 +32,41 @@
             <x-button icon="verify" type="submit" variant="primary">{{ $anchor->anchor_status === 'PENDING' ? 'Check confirmation and verify' : 'Verify integrity' }}</x-button>
         </form>
     </x-card>
-    <div class="mb-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="mb-5 ui-card">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
-                <dd class="mt-1 font-semibold">{{ $anchor->anchor_status }}</dd>
+                <dt class="ui-muted-label">Status</dt>
+                <dd class="mt-1"><x-status :value="$anchor->anchor_status" /></dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Network</dt>
-                <dd class="mt-1">{{ $anchor->network_name }}</dd>
+                <dt class="ui-muted-label">Network</dt>
+                <dd class="mt-1">{{ \App\Services\DisplayLabel::network($anchor->network_name) }}<span class="block break-all text-xs text-muted">{{ $anchor->network_name }}</span></dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Hash Algorithm</dt>
+                <dt class="ui-muted-label">Hash Algorithm</dt>
                 <dd class="mt-1">{{ $anchor->hash_algorithm }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Anchored By</dt>
+                <dt class="ui-muted-label">Anchored By</dt>
                 <dd class="mt-1">{{ $anchor->anchoredBy?->username }} · <x-local-time :value="$anchor->anchored_at" /></dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Block Number</dt>
+                <dt class="ui-muted-label">Block Number</dt>
                 <dd class="mt-1 font-mono">{{ $anchor->block_number ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Contract</dt>
+                <dt class="ui-muted-label">Contract</dt>
                 <dd class="mt-1 font-mono text-xs">{{ $anchor->contract_address ?? '—' }}</dd>
             </div>
         </dl>
 
         <div class="mt-5 space-y-3 text-sm">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Stored Payload Hash</dt>
+                <dt class="ui-muted-label">Stored Payload Hash</dt>
                 <dd class="mt-1 break-all rounded-md bg-canvas px-3 py-2 font-mono text-xs">{{ $anchor->payload_hash }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Transaction ID</dt>
+                <dt class="ui-muted-label">Transaction ID</dt>
                 <dd class="mt-1 break-all rounded-md bg-canvas px-3 py-2 font-mono text-xs">{{ $anchor->transaction_id ?? '—' }}</dd>
             </div>
         </div>

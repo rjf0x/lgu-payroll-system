@@ -4,12 +4,11 @@
 @section('heading', 'User Accounts')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Accounts, role assignments, and account status.</p>
+    <x-page-header description="Accounts, role assignments, and account status.">
         <x-button icon="add" variant="primary" href="{{ route('users.create') }}">
             Add User
         </x-button>
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$users" />
@@ -20,22 +19,23 @@
                     <th scope="col" class="px-4 py-3 text-left">Role(s)</th>
                     <th scope="col" class="px-4 py-3 text-left">Employee</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('users.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($users as $user)
                     <tr>
-                        <td class="px-4 py-3 font-medium text-ink ui-table-primary">{{ $user->username }}</td>
+                        <td class="px-4 py-3 font-medium text-ink ui-table-primary"><a href="{{ route('users.show', $user) }}">{{ $user->username }}</a></td>
                         <td class="px-4 py-3 text-muted">{{ $user->roles->pluck('role_name')->implode(', ') ?: '—' }}</td>
                         <td class="px-4 py-3 text-muted">{{ $user->employee?->full_name ?? '—' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$user->account_status" /></td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for '.$user->username">
-                                <x-button icon="view" variant="secondary" href="{{ route('users.show', $user) }}">View</x-button>
-                                <x-button icon="edit" variant="secondary" href="{{ route('users.edit', $user) }}">Edit</x-button>
-                            </x-action-menu>
-                        </td>
+                        @can('users.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('users.edit', $user)" :aria-label="'Edit account '.$user->username" :title="'Edit account '.$user->username">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No user accounts.</td></tr>

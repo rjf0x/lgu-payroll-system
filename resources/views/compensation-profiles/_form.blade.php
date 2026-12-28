@@ -43,11 +43,12 @@
             :options="$gradeSteps->mapWithKeys(fn ($s) => [$s->grade_step_id => $s->salarySchedule->schedule_name.' · SG '.$s->grade_number.' Step '.$s->step_number.' = ₱'.number_format((float) $s->monthly_salary, 2)])"
             :selected="$profile->grade_step_id"
             placeholder="Select a grade step"
+            required-marker
         />
     </div>
 
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <x-form.input name="basic_rate" label="Basic Rate" type="number" step="0.01" :value="$profile->basic_rate" />
+        <x-form.input name="basic_rate" label="Basic Rate" type="number" step="0.01" :value="$profile->basic_rate" required-marker />
         <x-form.input name="service_fraction" label="Service Fraction" type="number" step="0.0001" :value="$profile->service_fraction ?? '1.0000'" required />
     </div>
 
@@ -82,6 +83,7 @@
         const basis = document.getElementById('basis');
         const gradeWrap = document.getElementById('grade_step_wrap');
         const rateInput = document.getElementById('basic_rate');
+        const gradeInput = document.getElementById('grade_step_id');
 
         if (! basis || ! gradeWrap) {
             return;
@@ -91,8 +93,14 @@
             const isGrade = basis.value === 'GRADE_STEP';
             gradeWrap.style.display = isGrade ? '' : 'none';
 
+            // A hidden field must never be required, or the browser cannot submit the form.
+            if (gradeInput) {
+                gradeInput.required = isGrade;
+            }
+
             if (rateInput) {
                 rateInput.closest('div').style.display = isGrade ? 'none' : '';
+                rateInput.required = ! isGrade;
             }
         }
 

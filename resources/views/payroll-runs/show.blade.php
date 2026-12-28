@@ -13,7 +13,7 @@
         /* Net Pay is pinned beside Actions, so the Actions width has to be known. There is no column without actions. */
         $actionsWidth = $hasRowsToConfirm ? '13rem' : ($canEditRows ? '6rem' : '0px');
     @endphp
-    <x-page-header :description="str_replace('_', ' ', ucfirst(strtolower($run->run_type))).' payroll'">
+    <x-page-header :description="\App\Services\DisplayLabel::for($run->run_type).' payroll'">
         <x-status :value="$run->status" />
     </x-page-header>
 
@@ -26,7 +26,7 @@
                 <p>{{ $run->purpose }}</p>
                 @foreach ($run->details as $detail)
                     <dl class="mt-3 space-y-1 border-t border-line pt-3 text-sm">
-                        <div><dt class="font-semibold">{{ $detail->employee_name_snapshot }} / {{ $detail->compensation_reference ?? 'Reference required' }}</dt><dd>{{ $detail->coverage_start?->toDateString() ?? 'Coverage required' }} to {{ $detail->coverage_end?->toDateString() ?? 'Coverage required' }}</dd></div>
+                        <div><dt class="ui-muted-label">{{ $detail->employee_name_snapshot }} / {{ $detail->compensation_reference ?? 'Reference required' }}</dt><dd>{{ $detail->coverage_start?->toDateString() ?? 'Coverage required' }} to {{ $detail->coverage_end?->toDateString() ?? 'Coverage required' }}</dd></div>
                         <div><dt>Reason</dt><dd>{{ $detail->compensation_reason }}</dd></div>
                         <div><dt>Accounting authorization</dt><dd>{{ $detail->accounting_basis }}</dd></div>
                         <div><dt>Separate entitlement justification</dt><dd>{{ $detail->overlap_justification }}</dd></div>
@@ -48,7 +48,7 @@
             <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach (['Total Gross' => $totalGross, 'Total Deductions' => $totalDeductions, 'Total Net Pay' => $totalNet, 'Employer Contributions' => $employerContributions] as $label => $amount)
                     <div class="ui-card">
-                        <dt class="text-sm text-muted">{{ $label }}</dt>
+                        <dt class="ui-muted-label">{{ $label }}</dt>
                         <dd class="mt-2 break-words text-xl font-semibold tabular-nums text-navy">₱{{ number_format($amount, 2) }}</dd>
                     </div>
                 @endforeach
@@ -118,10 +118,10 @@
 
         <x-card heading="Run overview">
             <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                <div><dt class="text-sm text-muted">Employees</dt><dd class="mt-1 font-semibold tabular-nums">{{ $run->details->count() }}</dd></div>
-                <div><dt class="text-sm text-muted">Processed</dt><dd class="mt-1 text-sm"><x-local-time :value="$run->processed_at" fallback="Not yet processed" /></dd></div>
-                <div><dt class="text-sm text-muted">Submitted by</dt><dd class="mt-1 break-words text-sm">{{ $run->submittedBy?->username ?? ($run->submitted_at ? 'Unavailable user' : 'Not yet submitted') }}</dd></div>
-                <div><dt class="text-sm text-muted">Finalized by</dt><dd class="mt-1 break-words text-sm">{{ $run->finalizedBy?->username ?? ($run->finalized_at ? 'Unavailable user' : 'Not yet finalized') }}</dd></div>
+                <div><dt class="ui-muted-label">Employees</dt><dd class="mt-1 font-semibold tabular-nums">{{ $run->details->count() }}</dd></div>
+                <div><dt class="ui-muted-label">Processed</dt><dd class="mt-1 text-sm"><x-local-time :value="$run->processed_at" fallback="Not yet processed" /></dd></div>
+                <div><dt class="ui-muted-label">Submitted by</dt><dd class="mt-1 break-words text-sm">{{ $run->submittedBy?->username ?? ($run->submitted_at ? 'Unavailable user' : 'Not yet submitted') }}</dd></div>
+                <div><dt class="ui-muted-label">Finalized by</dt><dd class="mt-1 break-words text-sm">{{ $run->finalizedBy?->username ?? ($run->finalized_at ? 'Unavailable user' : 'Not yet finalized') }}</dd></div>
             </dl>
         </x-card>
 
@@ -130,7 +130,7 @@
             <section aria-labelledby="breakdown-heading" class="no-print min-w-0">
                 <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                     <h2 id="breakdown-heading" class="text-lg font-semibold">Employee breakdown</h2>
-                    <p class="text-sm text-muted">Amounts in Philippine pesos. Scroll within the table for all columns.</p>
+                    <p class="text-sm text-muted">Amounts in Philippine pesos. <span data-overflow-hint="Employee payroll breakdown" hidden>Scroll within the table for all columns.</span></p>
                 </div>
                 <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}">
                     <thead>
@@ -175,13 +175,13 @@
                                         <div class="ui-table-secondary max-w-48 truncate" title="{{ $detail->input_reference }}">Source: {{ $detail->input_reference }}</div>
                                     @endif
                                 </td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_earnings, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_deductions, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->nthp_before_lbp, 2) }}</td>
-                                <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->lbp_loan_deduction, 2) }}</td>
-                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->basic_pay" /></td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->total_earnings" /></td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->gross_pay" /></td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->total_deductions" /></td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->nthp_before_lbp" /></td>
+                                <td class="ui-money text-right tabular-nums"><x-money :value="$detail->lbp_loan_deduction" /></td>
+                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums"><x-money :value="$detail->net_pay" /></td>
                                 @if ($canEditRows)
                                     <td class="text-right ui-table-actions ui-table-pin-actions">
                                         <div class="flex items-center justify-end gap-2">
@@ -225,7 +225,7 @@
                 <tbody>
                     @forelse ($run->approvals as $approval)
                         <tr>
-                            <td class="font-semibold ui-table-primary">{{ str_replace('_', ' ', ucfirst(strtolower($approval->action))) }}</td>
+                            <td class="font-semibold ui-table-primary">{{ \App\Services\DisplayLabel::for($approval->action) }}</td>
                             <td>{{ $approval->actedBy?->username ?? 'Unavailable user' }}</td>
                             <td><x-local-time :value="$approval->acted_at" /></td>
                             <td class="ui-wrap">{{ $approval->remarks ?: 'No remarks' }}</td>
@@ -253,7 +253,7 @@
                 @elseif ($run->status === 'FINALIZED')
                     @if ($run->anchor)
                         <div class="space-y-3 text-sm">
-                            <p class="break-words">Network: {{ $run->anchor->network_name }} · <x-status :value="$run->anchor->anchor_status" /></p>
+                            <p class="break-words">Network: {{ \App\Services\DisplayLabel::network($run->anchor->network_name) }} · <x-status :value="$run->anchor->anchor_status" /></p>
                             @if (! $run->anchor->contract_address && str_starts_with($run->anchor->network_name, 'simulated:'))
                                 <p>Simulated local proof: no independent blockchain evidence. View the anchor for its limited digest scope.</p>
                             @else

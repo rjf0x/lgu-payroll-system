@@ -8,15 +8,15 @@
         <div class="rounded-xl border border-line bg-surface p-6 shadow-sm lg:col-span-1">
             <dl class="space-y-4 text-sm">
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Code</dt>
+                    <dt class="ui-muted-label">Code</dt>
                     <dd class="mt-1 font-mono text-xs">{{ $department->department_code }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
+                    <dt class="ui-muted-label">Status</dt>
                     <dd class="mt-1"><x-status :value="$department->status" /></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Description</dt>
+                    <dt class="ui-muted-label">Description</dt>
                     <dd class="mt-1 text-ink">{{ $department->description ?: '—' }}</dd>
                 </div>
             </dl>

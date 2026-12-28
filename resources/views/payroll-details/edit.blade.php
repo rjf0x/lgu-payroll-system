@@ -21,9 +21,9 @@
                 </div>
             @endif
             <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-line pb-3 text-sm sm:grid-cols-4">
-                <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Position</dt><dd class="break-words font-semibold">{{ $detail->position_snapshot }}</dd></div>
-                <div><dt class="text-xs text-muted">Basic pay · PHP</dt><dd class="font-semibold tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</dd></div>
-                <div><dt class="text-xs text-muted">Pay basis</dt><dd class="font-semibold">{{ str_replace('_', ' ', $detail->pay_basis_snapshot) }}</dd></div>
+                <div class="col-span-2 min-w-0"><dt class="ui-muted-label">Position</dt><dd class="break-words font-semibold">{{ $detail->position_snapshot }}</dd></div>
+                <div><dt class="ui-muted-label">Basic pay · PHP</dt><dd class="font-semibold tabular-nums">{{ number_format((float) $detail->basic_pay, 2) }}</dd></div>
+                <div><dt class="ui-muted-label">Pay basis</dt><dd class="font-semibold">{{ \App\Services\DisplayLabel::for($detail->pay_basis_snapshot) }}</dd></div>
             </dl>
             @if ($run->run_type !== 'REGULAR')
                 <input type="hidden" name="payable_days" value="0">
@@ -87,8 +87,8 @@
             <div class="min-w-0">
                 <p class="text-xs font-semibold text-muted">Last computed · PHP</p>
                 <dl class="flex flex-wrap gap-x-5 gap-y-1 text-xs sm:mt-1">
-                    <div class="hidden sm:block"><dt class="text-muted">Gross pay</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</dd></div>
-                    <div class="hidden sm:block"><dt class="text-muted">Deductions + LBP</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->total_deductions + (float) $detail->lbp_loan_deduction, 2) }}</dd></div>
+                    <div class="hidden sm:block"><dt class="ui-muted-label">Gross pay</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</dd></div>
+                    <div class="hidden sm:block"><dt class="ui-muted-label">Deductions + LBP</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->total_deductions + (float) $detail->lbp_loan_deduction, 2) }}</dd></div>
                     <div class="flex items-baseline gap-2 sm:block"><dt class="text-navy">Net pay</dt><dd class="text-sm font-bold tabular-nums text-navy">{{ number_format((float) $detail->net_pay, 2) }}</dd></div>
                 </dl>
                 <p data-payroll-save-status role="status" class="text-xs text-muted sm:mt-1">{{ session()->hasOldInput() ? 'Unsaved changes. Totals update when you save.' : 'Totals update when you save.' }}</p>

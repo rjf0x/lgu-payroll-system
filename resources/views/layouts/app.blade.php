@@ -67,8 +67,8 @@
             </div>
             <div class="no-print flex w-full min-w-0 items-center justify-end gap-3 border-t border-line pt-3 md:w-auto md:border-0 md:pt-0">
                 <details id="header-activity" class="relative shrink-0">
-                    <summary aria-label="Activity and requests" title="Activity and requests" class="ui-button ui-button-ghost w-10 list-none px-0 [&::-webkit-details-marker]:hidden">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                    <summary aria-label="Activity shortcuts" title="Activity shortcuts" class="ui-button ui-button-ghost w-10 list-none px-0 [&::-webkit-details-marker]:hidden">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
                     </summary>
                     <div class="absolute left-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-4 shadow-lg md:left-auto md:right-0">
                         <h2 class="text-sm font-semibold text-navy">Activity shortcuts</h2>

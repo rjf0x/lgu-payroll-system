@@ -4,12 +4,11 @@
 @section('heading', 'Earning Types')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Allowance and earning definitions used by payroll.</p>
+    <x-page-header description="Allowance and earning definitions used by payroll.">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('earning-types.create') }}">Add Earning Type</x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$earningTypes" />
@@ -22,25 +21,25 @@
                     <th scope="col" class="px-4 py-3 text-left">Taxable</th>
                     <th scope="col" class="px-4 py-3 text-left">Recurring</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($earningTypes as $earningType)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $earningType->earning_name }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $earningType->earning_category }}</td>
-                        <td class="px-4 py-3 text-muted">{{ $earningType->computation_type }}</td>
+                        <td class="px-4 py-3 text-muted">{{ \App\Services\DisplayLabel::for($earningType->earning_category) }}</td>
+                        <td class="px-4 py-3 text-muted">{{ \App\Services\DisplayLabel::for($earningType->computation_type) }}</td>
                         <td class="px-4 py-3">{{ $earningType->is_taxable ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3">{{ $earningType->is_recurring ? 'Yes' : 'No' }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$earningType->status" /></td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for '.$earningType->earning_name">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('earning-types.edit', $earningType) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('earning-types.edit', $earningType)" :aria-label="'Edit '.$earningType->earning_name" :title="'Edit '.$earningType->earning_name">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No earning types.</td></tr>

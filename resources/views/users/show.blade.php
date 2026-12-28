@@ -4,26 +4,26 @@
 @section('heading', $user->username)
 
 @section('content')
-    <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="ui-card">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Username</dt>
+                <dt class="ui-muted-label">Username</dt>
                 <dd class="mt-1 font-medium text-ink">{{ $user->username }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Email</dt>
+                <dt class="ui-muted-label">Email</dt>
                 <dd class="mt-1">{{ $user->email ?: '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Status</dt>
+                <dt class="ui-muted-label">Status</dt>
                 <dd class="mt-1"><x-status :value="$user->account_status" /></dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Linked Employee</dt>
+                <dt class="ui-muted-label">Linked Employee</dt>
                 <dd class="mt-1">{{ $user->employee?->full_name ?? '—' }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Last Login</dt>
+                <dt class="ui-muted-label">Last Login</dt>
                 <dd class="mt-1"><x-local-time :value="$user->last_login_at" fallback="Never" /></dd>
             </div>
         </dl>

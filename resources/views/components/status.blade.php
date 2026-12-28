@@ -8,11 +8,11 @@
         'MATCH', 'VERIFIED', 'BLOCKCHAIN_VERIFIED' => 'status-verified',
         'MISMATCH', 'INVALID_EVIDENCE', 'UNVERIFIED', 'BLOCKCHAIN_UNVERIFIED' => 'status-unverified',
         'RETURNED' => 'status-returned',
-        'PENDING', 'PENDING_APPROVAL', 'QUEUED', 'SUBMITTED', 'RECONCILING', 'UNAVAILABLE', 'NOT_REGISTERED', 'NEEDS_INPUT', 'NEEDS_CONFIRMATION', 'NEEDS_RECOMPUTATION' => 'status-warning',
+        'PENDING', 'PENDING_APPROVAL', 'WITHDRAWN', 'QUEUED', 'SUBMITTED', 'RECONCILING', 'UNAVAILABLE', 'NOT_REGISTERED', 'NEEDS_INPUT', 'NEEDS_CONFIRMATION', 'NEEDS_RECOMPUTATION' => 'status-warning',
         'REJECTED', 'FAILED', 'CANCELLED', 'CONFLICT' => 'status-danger',
         default => 'status-muted',
     };
-    $label = \Illuminate\Support\Str::headline(strtolower((string) $value));
+    $label = \App\Services\DisplayLabel::status((string) $value);
 @endphp
 
 <span {{ $attributes->class(['ui-status-badge', $tone]) }}>

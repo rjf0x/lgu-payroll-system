@@ -34,23 +34,23 @@
 
     <x-card heading="Registration" class="mb-6">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
-            <div><dt class="font-semibold">Submission status</dt><dd class="mt-1"><x-status :value="$registration->status" /></dd></div>
-            <div><dt class="font-semibold">Revision</dt><dd class="mt-1">{{ $registration->revision }}</dd></div>
-            <div class="min-w-0"><dt class="font-semibold">Payroll reference</dt><dd class="mt-1 font-mono wrap-anywhere">{{ $registration->payroll_reference }}</dd></div>
-            <div><dt class="font-semibold">Hash format</dt><dd class="mt-1">SHA-256 · Version {{ $registration->hash_schema_version }}</dd></div>
+            <div><dt class="ui-muted-label">Submission status</dt><dd class="mt-1"><x-status :value="$registration->status" /></dd></div>
+            <div><dt class="ui-muted-label">Revision</dt><dd class="mt-1">{{ $registration->revision }}</dd></div>
+            <div class="min-w-0"><dt class="ui-muted-label">Payroll reference</dt><dd class="mt-1 font-mono wrap-anywhere">{{ $registration->payroll_reference }}</dd></div>
+            <div><dt class="ui-muted-label">Hash format</dt><dd class="mt-1">SHA-256 · Version {{ $registration->hash_schema_version }}</dd></div>
         </dl>
         <p class="mt-4 text-sm text-muted">Submission status tracks registration processing. An integrity result requires a separate verification. Verification does not resubmit or replace payroll data.</p>
         <details class="mt-5">
             <summary class="cursor-pointer rounded-md py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">Registration evidence</summary>
             <dl class="mt-3 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-                <div><dt class="font-semibold">Chain ID</dt><dd class="mt-1">{{ $registration->target_network['chain_id'] }}</dd></div>
-                <div class="min-w-0"><dt class="font-semibold">Contract</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $registration->target_network['contract_address'] }}</dd></div>
-                <div class="min-w-0 sm:col-span-2"><dt class="font-semibold">Captured payroll hash</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $registration->payload_hash }}</dd></div>
-                <div class="min-w-0 sm:col-span-2"><dt class="font-semibold">Blockchain hash at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->stored_hash ?? 'Not available for the last check' }}</dd></div>
-                <div class="min-w-0 sm:col-span-2"><dt class="font-semibold">Current payroll hash at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->calculated_hash ?? 'Not calculated for the last check' }}</dd></div>
-                <div class="min-w-0 sm:col-span-2"><dt class="font-semibold">Transaction at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->evidence['transaction_hash'] ?? 'Not available for the last check' }}</dd></div>
-                <div><dt class="font-semibold">Block at last check</dt><dd class="mt-1">{{ $latestCheck?->evidence['block_number'] ?? 'Unavailable' }}</dd></div>
-                <div><dt class="font-semibold">Blockchain timestamp (Unix seconds)</dt><dd class="mt-1">{{ $latestCheck?->evidence['registered_at'] ?? 'Unavailable' }}</dd></div>
+                <div><dt class="ui-muted-label">Chain ID</dt><dd class="mt-1">{{ $registration->target_network['chain_id'] }}</dd></div>
+                <div class="min-w-0"><dt class="ui-muted-label">Contract</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $registration->target_network['contract_address'] }}</dd></div>
+                <div class="min-w-0 sm:col-span-2"><dt class="ui-muted-label">Captured payroll hash</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $registration->payload_hash }}</dd></div>
+                <div class="min-w-0 sm:col-span-2"><dt class="ui-muted-label">Blockchain hash at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->stored_hash ?? 'Not available for the last check' }}</dd></div>
+                <div class="min-w-0 sm:col-span-2"><dt class="ui-muted-label">Current payroll hash at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->calculated_hash ?? 'Not calculated for the last check' }}</dd></div>
+                <div class="min-w-0 sm:col-span-2"><dt class="ui-muted-label">Transaction at last check</dt><dd class="mt-1 font-mono text-xs wrap-anywhere">{{ $latestCheck?->evidence['transaction_hash'] ?? 'Not available for the last check' }}</dd></div>
+                <div><dt class="ui-muted-label">Block at last check</dt><dd class="mt-1">{{ $latestCheck?->evidence['block_number'] ?? 'Unavailable' }}</dd></div>
+                <div><dt class="ui-muted-label">Blockchain timestamp (Unix seconds)</dt><dd class="mt-1">{{ $latestCheck?->evidence['registered_at'] ?? 'Unavailable' }}</dd></div>
             </dl>
         </details>
     </x-card>
@@ -75,9 +75,9 @@
                             <details class="ui-table-secondary">
                                 <summary class="cursor-pointer rounded-md py-1 font-semibold hover:bg-panel-hover focus-visible:outline-2 focus-visible:outline-offset-2">Compare recorded hashes</summary>
                                 <dl class="mt-2 space-y-2 text-xs">
-                                    <div><dt class="font-semibold">Blockchain</dt><dd class="font-mono wrap-anywhere">{{ $check->stored_hash ?? 'Unavailable' }}</dd></div>
-                                    <div><dt class="font-semibold">Current payroll</dt><dd class="font-mono wrap-anywhere">{{ $check->calculated_hash ?? 'Not calculated' }}</dd></div>
-                                    <div><dt class="font-semibold">Captured hash</dt><dd class="font-mono wrap-anywhere">{{ $check->captured_hash }}</dd></div>
+                                    <div><dt class="ui-muted-label">Blockchain</dt><dd class="font-mono wrap-anywhere">{{ $check->stored_hash ?? 'Unavailable' }}</dd></div>
+                                    <div><dt class="ui-muted-label">Current payroll</dt><dd class="font-mono wrap-anywhere">{{ $check->calculated_hash ?? 'Not calculated' }}</dd></div>
+                                    <div><dt class="ui-muted-label">Captured hash</dt><dd class="font-mono wrap-anywhere">{{ $check->captured_hash }}</dd></div>
                                 </dl>
                             </details>
                         </td>

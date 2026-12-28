@@ -4,10 +4,10 @@
 @section('heading', 'Compensation Profile')
 
 @section('content')
-    <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
+    <div class="ui-card">
         <dl class="grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Employee</dt>
+                <dt class="ui-muted-label">Employee</dt>
                 <dd class="mt-1">
                     <a href="{{ route('employees.show', $profile->employmentRecord->employee) }}" class="text-brand hover:underline">
                         {{ $profile->employmentRecord->employee->full_name }}
@@ -15,31 +15,31 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Position</dt>
+                <dt class="ui-muted-label">Position</dt>
                 <dd class="mt-1">{{ $profile->employmentRecord->position->position_title }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Pay Basis</dt>
-                <dd class="mt-1">{{ $profile->pay_basis }}</dd>
+                <dt class="ui-muted-label">Pay Basis</dt>
+                <dd class="mt-1">{{ \App\Services\DisplayLabel::for($profile->pay_basis) }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Grade &amp; Step</dt>
+                <dt class="ui-muted-label">Grade &amp; Step</dt>
                 <dd class="mt-1">
                     {{ $profile->gradeStep ? 'SG '.$profile->gradeStep->grade_number.' Step '.$profile->gradeStep->step_number : '—' }}
                 </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Basic Rate</dt>
-                <dd class="mt-1 font-mono">
-                    {{ $profile->basic_rate !== null ? '₱'.number_format((float) $profile->basic_rate, 2) : '—' }}
+                <dt class="ui-muted-label">Basic Rate</dt>
+                <dd class="mt-1">
+                    <x-money :value="$profile->basic_rate" symbol />
                 </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Service Fraction</dt>
+                <dt class="ui-muted-label">Service Fraction</dt>
                 <dd class="mt-1">{{ $profile->service_fraction }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Effective</dt>
+                <dt class="ui-muted-label">Effective</dt>
                 <dd class="mt-1">
                     {{ $profile->effective_from?->format('M d, Y') }} – {{ $profile->effective_to?->format('M d, Y') ?? 'present' }}
                 </dd>

@@ -13,15 +13,14 @@
             </div>
         </x-card>
     @endif
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Standing deductions assigned to an employment record (loans, dues, savings).</p>
+    <x-page-header description="Standing deductions assigned to an employment record (loans, dues, savings).">
         @can('compensation.manage')
             <x-button icon="add" variant="primary" href="{{ route('employee-deduction-assignments.create') }}">Add Assignment</x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
-        <x-results :items="$assignments" />
+        <x-results :items="$assignments" :filtered="$filterEmployee !== null" />
         <x-table label="Employee Deductions records">
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
@@ -31,25 +30,25 @@
                     <th scope="col" class="px-4 py-3 text-right tabular-nums">%</th>
                     <th scope="col" class="px-4 py-3 text-left">Reference</th>
                     <th scope="col" class="px-4 py-3 text-left">Effective</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @can('compensation.manage')
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endcan
                 </tr>
             </thead>
             <tbody>
                 @forelse ($assignments as $assignment)
                     <tr>
-                        <td class="px-4 py-3 ui-table-primary">{{ $assignment->employmentRecord->employee->full_name }}</td>
+                        <td class="px-4 py-3 ui-table-primary">{{ $assignment->employmentRecord->employee->list_name }}</td>
                         <td class="px-4 py-3 text-muted">{{ $assignment->deductionType->deduction_name }}</td>
-                        <td class="px-4 py-3 text-right tabular-nums">{{ $assignment->amount !== null ? '₱'.number_format((float) $assignment->amount, 2) : '—' }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums"><x-money :value="$assignment->amount" symbol /></td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $assignment->percentage !== null ? number_format((float) $assignment->percentage, 2).'%' : '—' }}</td>
                         <td class="px-4 py-3 text-muted">{{ $assignment->reference_number ?: '—' }}</td>
                         <td class="px-4 py-3 text-muted">{{ $assignment->effective_from?->format('M d, Y') }} – {{ $assignment->effective_to?->format('M d, Y') ?? 'present' }}</td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for deduction assignment #'.$assignment->getKey()">
-                                @can('compensation.manage')
-                                    <x-button icon="edit" variant="secondary" href="{{ route('employee-deduction-assignments.edit', $assignment) }}">Edit</x-button>
-                                @endcan
-                            </x-action-menu>
-                        </td>
+                        @can('compensation.manage')
+                            <td class="px-4 py-3 text-right ui-table-actions">
+                                <x-button icon="edit" class="ui-button-compact" :href="route('employee-deduction-assignments.edit', $assignment)" :aria-label="'Edit deduction assignment #'.$assignment->getKey()" :title="'Edit deduction assignment #'.$assignment->getKey()">Edit</x-button>
+                            </td>
+                        @endcan
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-8 text-center text-muted">No deduction assignments.</td></tr>

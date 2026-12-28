@@ -7,6 +7,7 @@
     @php
         $published = $run->details->filter(fn ($detail) => $detail->payslip?->isViewableFor($run) === true);
         $allPublished = $run->details->isNotEmpty() && $published->count() === $run->details->count();
+        $hasPublished = $published->isNotEmpty();
     @endphp
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         @if ($allPublished)
@@ -42,38 +43,47 @@
             <thead class="bg-canvas text-xs uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 text-left ui-table-primary">Employee</th>
-                    <th scope="col" class="px-4 py-3 text-right tabular-nums">Net Pay</th>
+                    <th scope="col" class="px-4 py-3 text-right tabular-nums">Net Pay (PHP)</th>
                     <th scope="col" class="px-4 py-3 text-left">Payslip No.</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @if ($hasPublished)
+                        <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
                 @foreach ($run->details as $detail)
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">{{ $detail->employee_name_snapshot }}</td>
-                        <td class="px-4 py-3 font-mono text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
+                        <td class="px-4 py-3 text-right"><x-money :value="$detail->net_pay" /></td>
                         <td class="px-4 py-3 font-mono text-xs">{{ $detail->payslip?->payslip_number ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
                             @if ($detail->payslip)
-                                @php($isPublished = $detail->payslip->isViewableFor($run))
-                                <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $isPublished ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning-ink' }}">
-                                    {{ $isPublished ? 'PUBLISHED' : 'WITHDRAWN' }}
-                                </span>
+                                <x-status :value="$detail->payslip->isViewableFor($run) ? 'PUBLISHED' : 'WITHDRAWN'" />
                             @else
                                 <span class="text-xs text-muted">Not generated</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for payslip for '.$detail->employee_name_snapshot">
+                        @if ($hasPublished)
+                            <td class="px-4 py-3 text-right ui-table-actions">
                                 @if ($detail->payslip?->isViewableFor($run))
-                                    <x-button icon="view" variant="secondary" href="{{ route('payslips.show', $detail->payslip) }}">View</x-button>
+                                    <x-button icon="view" class="ui-button-compact" :href="route('payslips.show', $detail->payslip)" :aria-label="'View payslip for '.$detail->employee_name_snapshot" :title="'View payslip for '.$detail->employee_name_snapshot">View</x-button>
                                 @endif
-                            </x-action-menu>
-                        </td>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
+            <tfoot>
+                <tr class="font-semibold">
+                    <th scope="row" class="px-4 py-3 text-left ui-table-primary">Total ({{ $run->details->count() }} {{ \Illuminate\Support\Str::plural('employee', $run->details->count()) }})</th>
+                    <td class="px-4 py-3 text-right"><x-money :value="$run->details->sum('net_pay')" /></td>
+                    <td colspan="2"></td>
+                    @if ($hasPublished)
+                        <td class="ui-table-actions"></td>
+                    @endif
+                </tr>
+            </tfoot>
         </x-table>
     </div>
 @endsection

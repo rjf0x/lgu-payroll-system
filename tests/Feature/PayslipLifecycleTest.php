@@ -53,7 +53,7 @@ class PayslipLifecycleTest extends TestCase
 
         $this->actingAs($officer)->getJson(route('payslips.show', $payslip))->assertUnprocessable();
         $this->get(route('payroll-runs.payslips', $payslip->payrollDetail->payrollRun))
-            ->assertOk()->assertSee('WITHDRAWN')->assertDontSee('PREVIEW')->assertDontSee(route('payslips.show', $payslip));
+            ->assertOk()->assertSee('Withdrawn')->assertDontSee('PREVIEW')->assertDontSee(route('payslips.show', $payslip));
         $this->postJson(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertRedirect()->assertSessionHas('error');
 
         $this->assertDatabaseMissing('audit_logs', ['action' => 'PAYSLIP_PUBLISHED']);
@@ -142,7 +142,7 @@ class PayslipLifecycleTest extends TestCase
             ->assertJsonPath('message', 'This payslip is withdrawn or its payroll is not finalized. Generate a current payslip after finalization.');
         $this->postJson(route('payroll-runs.payslips.generate', $payslip->payrollDetail->payrollRun))->assertRedirect()->assertSessionHas('error');
         $this->get(route('payroll-runs.payslips', $payslip->payrollDetail->payrollRun))
-            ->assertOk()->assertSee('WITHDRAWN')->assertDontSee(route('payslips.show', $payslip))
+            ->assertOk()->assertSee('Withdrawn')->assertDontSee(route('payslips.show', $payslip))
             ->assertDontSee("/payslips/{$payslip->getKey()}/publish");
 
         $this->assertSame($original, $payslip->fresh()->getAttributes());

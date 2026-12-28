@@ -21,8 +21,8 @@
     @endif
 
     <form method="GET" action="{{ route('audit-logs.index') }}" class="mb-5 grid gap-4 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
-        <x-form.select name="module" label="Module" :options="$modules->mapWithKeys(fn ($module) => [$module => $module])->all()" :selected="$filters['module'] ?? null" placeholder="All modules" />
-        <x-form.select name="action" label="Action" :options="$actions->mapWithKeys(fn ($action) => [$action => $action])->all()" :selected="$filters['action'] ?? null" placeholder="All actions" />
+        <x-form.select name="module" label="Module" :options="$modules->mapWithKeys(fn ($module) => [$module => \App\Services\DisplayLabel::for($module)])->all()" :selected="$filters['module'] ?? null" placeholder="All modules" />
+        <x-form.select name="action" label="Action" :options="$actions->mapWithKeys(fn ($action) => [$action => \App\Services\DisplayLabel::for($action)])->all()" :selected="$filters['action'] ?? null" placeholder="All actions" />
         <x-form.select name="user_id" label="User" :options="$users->pluck('username', 'user_id')->all()" :selected="$filters['user_id'] ?? null" placeholder="All users (including system events)" />
         <x-form.input name="from" label="From date (inclusive)" type="date" :value="$filters['from'] ?? null" />
         <x-form.input name="to" label="To date (inclusive)" type="date" :value="$filters['to'] ?? null" />
@@ -33,10 +33,9 @@
         </form>
 
     <p class="mb-3 text-sm text-muted">{{ number_format($logs->total()) }} matching events. Newest first. Dates use {{ config('app.display_timezone') }}.</p>
-    <div role="region" aria-label="Audit events" tabindex="0" class="overflow-x-auto rounded-xl border border-line bg-surface focus-visible:outline-2 focus-visible:outline-focus">
-        <x-results :items="$logs" />
+    <div class="min-w-0">
+        <x-results :items="$logs" :filtered="array_filter($filters) !== []" />
         <x-table label="Audit trail records">
-            <caption class="sr-only">Recorded audit activity, newest first</caption>
             <thead class="bg-canvas text-muted">
                 <tr>
                     @foreach (['Event', 'When', 'User', 'Action', 'Record'] as $heading)
@@ -50,8 +49,8 @@
                         <td class="px-4 py-3 tabular-nums"><a class="text-brand underline" href="{{ route('audit-logs.show', $log) }}" aria-label="View audit event {{ $log->audit_id }}">#{{ $log->audit_id }}</a></td>
                         <td class="ui-table-primary px-4 py-3"><x-local-time :value="$log->created_at" format="M d, Y H:i:s" /></td>
                         <td class="px-4 py-3">{{ $log->user?->username ?? 'System / unavailable user' }}<span class="ui-table-secondary">IP {{ $log->ip_address ?? 'unavailable' }}</span></td>
-                        <td class="px-4 py-3 font-medium">{{ $log->action }}<span class="ui-table-secondary font-normal">{{ $log->module }}</span></td>
-                        <td class="px-4 py-3">{{ $log->record_table ? $log->record_table.' #'.$log->record_id : 'Not applicable' }}</td>
+                        <td class="px-4 py-3 font-medium">{{ \App\Services\DisplayLabel::for($log->action) }}<span class="ui-table-secondary font-normal">{{ \App\Services\DisplayLabel::for($log->module) }}</span></td>
+                        <td class="px-4 py-3">{{ \App\Services\DisplayLabel::record($log->record_table, $log->record_id) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-4 py-10 text-center text-muted">No activity matches these filters. Try a wider date range or reset the filters.</td></tr>

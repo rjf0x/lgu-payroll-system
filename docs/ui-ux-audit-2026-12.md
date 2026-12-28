@@ -423,6 +423,19 @@ Each phase ends with the relevant feature tests and a visual check at 1366px and
 - UX-19: the run page prints its totals and history and points to the Register for employee figures.
 - UX-26: the summary prints on one page; short deduction sections stay whole and long ones repeat their name. Chrome is still to be checked.
 
+**Phase 4 status (28 December 2026):** implemented and checked in Firefox at 1366px and 390px.
+
+- UX-04: one label map (`App\Services\DisplayLabel`) turns stored codes into words. Stored values, filter values and the CSV export are unchanged.
+- UX-03: run, register, payslip, report and payroll detail pages name the period and run in the breadcrumb.
+- UX-07: record names are links, and a single action is a button instead of a menu. Employees keeps its View/Edit menu.
+- UX-09, 10, 12: the filter advice appears only when filters are applied; the scroll hint only when a table overflows; the header shortcuts no longer use a bell.
+- UX-15, 16†: the run list has period and status filters with an Apply button. Pending Approvals has its own title and shows net pay, submitter and submission time.
+- UX-28: the payslip list has a net pay total and currency, the shared status badge, and no Actions column before publication.
+- UX-29†: **partly done.** Current-record lists show "Last, First" and the deductions report sorts by surname. Payroll documents keep the saved names, and the run page, payslip list and register keep their existing row order.
+- UX-32: "Earlier proofs", plain network names and a copy button for hashes. The proof classification warnings are unchanged.
+- UX-38: both alternative compensation fields are marked required, and only the visible one is enforced by the browser.
+- Design system: `x-money`, shared label and card styles, page headers on list pages, and no unbundled font in the font list. Minimum text and target sizes remain with Phase 5 (UX-11).
+
 | Phase | Goal | Issues | Notes |
 |---|---|---|---|
 | 1. Payroll safety | Correct review and official output | UX-17, 24, 21, 01, 06, 31 | Mostly Blade and CSS |

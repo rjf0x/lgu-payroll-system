@@ -4,14 +4,13 @@
 @section('heading', 'Employment Records')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p class="text-sm text-muted">Appointments linking employees to departments, positions, and employment types.</p>
+    <x-page-header description="Appointments linking employees to departments, positions, and employment types.">
         @can('employees.manage')
             <x-button icon="add" variant="primary" href="{{ route('employment-records.create') }}">
                 Add Employment Record
             </x-button>
         @endcan
-    </div>
+    </x-page-header>
 
     <div class="min-w-0">
         <x-results :items="$employmentRecords" />
@@ -22,7 +21,6 @@
                     <th scope="col" class="px-4 py-3 text-left">Position and department</th>
                     <th scope="col" class="px-4 py-3 text-left">Start</th>
                     <th scope="col" class="px-4 py-3 text-center">Status</th>
-                    <th scope="col" class="px-4 py-3 text-right ui-table-actions">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -30,21 +28,16 @@
                     <tr>
                         <td class="px-4 py-3 ui-table-primary">
                             <a href="{{ route('employment-records.show', $record) }}" class="font-medium text-brand hover:underline">
-                                {{ $record->employee->full_name }}
+                                {{ $record->employee->list_name }}
                             </a>
                             <div class="ui-table-secondary font-mono">{{ $record->employee->employee_number }}</div>
                         </td>
                         <td class="px-4 py-3">{{ $record->position->position_title }}<span class="ui-table-secondary">{{ $record->department->department_name }} · {{ $record->employmentType->employment_type_name }}</span></td>
                         <td class="px-4 py-3 text-muted">{{ $record->start_date?->format('M d, Y') }}</td>
                         <td class="px-4 py-3 text-center"><x-status :value="$record->employment_status" /></td>
-                        <td class="px-4 py-3 text-right ui-table-actions">
-                            <x-action-menu :label="'Actions for employment record #'.$record->getKey()">
-                                <x-button icon="view" variant="secondary" href="{{ route('employment-records.show', $record) }}">View</x-button>
-                            </x-action-menu>
-                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-muted">No employment records.</td></tr>
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-muted">No employment records.</td></tr>
                 @endforelse
             </tbody>
         </x-table>
