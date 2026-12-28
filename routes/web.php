@@ -20,6 +20,7 @@ use App\Http\Controllers\PayrollPeriodController;
 use App\Http\Controllers\PayrollRegisterController;
 use App\Http\Controllers\PayrollRegistrationController;
 use App\Http\Controllers\PayrollRunController;
+use App\Http\Controllers\PayrollRunExclusionController;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ReportController;
@@ -140,6 +141,8 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
             ->whereNumber('payroll_run')->name('payroll-details.store');
         Route::delete('payroll-runs/{payroll_run}/details/{payroll_detail}', [PayrollDetailController::class, 'destroy'])
             ->scopeBindings()->name('payroll-details.destroy');
+        Route::delete('payroll-runs/{payroll_run}/exclusions/{exclusion}', [PayrollRunExclusionController::class, 'destroy'])
+            ->scopeBindings()->name('payroll-exclusions.destroy');
     });
 
     // Payroll approval workflow (permission + separation of duties enforced in the service).

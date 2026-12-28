@@ -83,4 +83,9 @@ class EmploymentRecord extends Model
     {
         return $this->hasMany(PayrollDetail::class, 'employment_id', 'employment_id');
     }
+
+    public function payrollExclusions(): HasMany
+    {
+        return $this->hasMany(PayrollRunExclusion::class, 'employment_id', 'employment_id');
+    }
 }

@@ -8,6 +8,8 @@ use App\Models\PayrollEmployerContribution;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +28,43 @@ class PayrollEligibilityService
     {
         return $employment->employee?->trashed() !== false
             || $employment->employment_status !== EmploymentRecord::STATUS_ACTIVE;
+    }
+
+    /**
+     * Active appointments of current employees within the period: who a regular run pays by default.
+     *
+     * @return Builder<EmploymentRecord>
+     */
+    public function activeEmployments(PayrollPeriod $period): Builder
+    {
+        return EmploymentRecord::query()
+            ->where('employment_status', EmploymentRecord::STATUS_ACTIVE)
+            ->whereHas('employee', fn ($query) => $query->whereNull('employees.deleted_at'))
+            ->whereDate('start_date', '<=', $period->end_date)
+            ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $period->start_date));
+    }
+
+    /**
+     * Appointments a regular run neither pays nor records as excluded.
+     *
+     * @return Collection<int, EmploymentRecord>
+     */
+    public function missingEmployments(PayrollRun $run): Collection
+    {
+        if ($run->run_type !== 'REGULAR') {
+            return new Collection;
+        }
+
+        $period = $run->payrollPeriod;
+
+        return $this->activeEmployments($period)
+            ->whereNotIn('employment_id', $run->details()->select('employment_id'))
+            ->whereNotIn('employment_id', $run->exclusions()->select('employment_id'))
+            ->with('employee')
+            ->orderBy('employment_id')
+            ->get()
+            ->filter(fn (EmploymentRecord $employment): bool => $this->overlaps($employment, $period))
+            ->values();
     }
 
     /** @return array<string, int|string|null> */

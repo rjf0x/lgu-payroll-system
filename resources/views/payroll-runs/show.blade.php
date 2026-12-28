@@ -40,6 +40,16 @@
         @if ($eligibilityIssues->isNotEmpty())
             <x-alert variant="warning">Employee eligibility needs resolution. Open each flagged payroll detail to retain payable compensation with justification or remove the employee before submission.</x-alert>
         @endif
+        @if ($missingEmployments->isNotEmpty())
+            <x-alert variant="warning">
+                <p>These active employees are not in this run, so it cannot be submitted. Recompute to add them, then remove anyone who should not be paid and record why.</p>
+                <ul class="mt-2 list-inside list-disc">
+                    @foreach ($missingEmployments as $employment)
+                        <li>{{ $employment->employee->full_name }} ({{ $employment->employee->employee_number }})</li>
+                    @endforeach
+                </ul>
+            </x-alert>
+        @endif
         @if ($run->isEditable() && $run->details->contains(fn ($detail) => $detail->payable_days === null || $detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED'))
             <x-alert variant="warning">Payroll inputs are incomplete. Check the status on each employee row. Enter missing payable days through Edit, or use Confirm &amp; Save to confirm and recompute existing inputs. Totals are provisional until all inputs are complete.</x-alert>
         @endif
@@ -206,6 +216,42 @@
             <x-card heading="Employee breakdown">
                 <p class="text-muted">No payroll details yet. A payroll preparer can compute this run to generate them.</p>
             </x-card>
+        @endif
+
+        @if ($run->exclusions->isNotEmpty())
+            <section aria-labelledby="exclusions-heading" class="min-w-0">
+                <h2 id="exclusions-heading" class="mb-3 text-lg font-semibold">Excluded from this run</h2>
+                <x-table label="Employees excluded from this payroll run">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ui-table-primary">Employee</th>
+                            <th scope="col">Reason</th>
+                            <th scope="col">Excluded by</th>
+                            @if ($canEditRows)
+                                <th scope="col" class="text-right">Actions</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($run->exclusions as $exclusion)
+                            <tr>
+                                <td class="font-semibold ui-table-primary">{{ $exclusion->employmentRecord->employee->full_name }}</td>
+                                <td class="ui-wrap">{{ $exclusion->reason }}</td>
+                                <td>{{ $exclusion->excludedBy?->username ?? 'Unavailable user' }}</td>
+                                @if ($canEditRows)
+                                    <td class="text-right">
+                                        <form method="POST" action="{{ route('payroll-exclusions.destroy', [$run, $exclusion]) }}" data-submit-feedback>
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-button type="submit" class="ui-button-compact" :aria-label="'Include '.$exclusion->employmentRecord->employee->full_name.' again'">Include again</x-button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </x-table>
+            </section>
         @endif
 
         @if ($run->details->isNotEmpty())

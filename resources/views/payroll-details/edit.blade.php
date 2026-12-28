@@ -101,7 +101,7 @@
     </form>
     <details class="mt-6 rounded-xl border border-line bg-surface p-4" @if ($errors->has('reason')) open @endif>
         <summary class="cursor-pointer text-sm font-semibold">Remove employee from this run</summary>
-        <p class="mt-2 text-sm text-muted">Confirm that compensation is not payable in this run. Removal deletes this editable payroll detail and its financial rows.</p>
+        <p class="mt-2 text-sm text-muted">Confirm that compensation is not payable in this run. Removal deletes this editable payroll detail and its financial rows.@if ($run->run_type === 'REGULAR') The employee stays out when the run is recomputed, and your reason is shown to the reviewer. @endif</p>
         <x-destructive-form :action="route('payroll-details.destroy', [$run, $detail])" class="mt-3 space-y-3" title="Remove employee from this run?" confirm="Remove employee" button="Remove employee"
             :context="$detail->employee_name_snapshot.' · '.$run->payrollPeriod->period_name.' · Run #'.$run->run_number"
             consequence="This removes the employee from this run and deletes their payroll detail, earnings and deductions. Run totals are recalculated.">

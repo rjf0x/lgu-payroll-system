@@ -37,6 +37,7 @@ class PayrollDetailController extends Controller
             abort_if($run->details()->where('employment_id', $employment->getKey())->exists(), 422, 'This employment is already included.');
             $detail = $this->service->computeDetail($run, $employment, $run->payrollPeriod);
             $this->eligibility->resolve($detail, $request->user(), $request->validated('reason'));
+            $run->exclusions()->where('employment_id', $employment->getKey())->delete();
         });
 
         return redirect()->route('payroll-runs.show', $payrollRun)->with('status', 'Employee included with documented eligibility. Enter and confirm current payroll inputs.');
@@ -53,6 +54,11 @@ class PayrollDetailController extends Controller
             $payrollDetail->deductions()->delete();
             $payrollDetail->employerContributions()->delete();
             $payrollDetail->delete();
+            if ($run->run_type === 'REGULAR') {
+                $run->exclusions()->updateOrCreate(['employment_id' => $payrollDetail->employment_id], [
+                    'reason' => $request->validated('reason'), 'excluded_by' => $request->user()->getKey(),
+                ]);
+            }
             app(AuditLogger::class)->log('PAYROLL_DETAIL_REMOVED', 'Payroll', $request->user()->getKey(), 'payroll_details', (string) $payrollDetail->getKey(), $oldValues, [
                 'reason' => $request->validated('reason'), 'payroll_run_id' => $run->getKey(), 'totals' => $this->eligibility->totals($run),
             ]);

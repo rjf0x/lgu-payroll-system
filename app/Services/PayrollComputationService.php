@@ -51,12 +51,9 @@ class PayrollComputationService
                 ->where(function ($query) use ($locked, $period): void {
                     $query->whereIn('employment_id', $locked->details()->select('employment_id'));
                     if ($locked->run_type === 'REGULAR') {
-                        $query->orWhere(function ($query) use ($period): void {
-                            $query->where('employment_status', EmploymentRecord::STATUS_ACTIVE)
-                                ->whereHas('employee', fn ($query) => $query->whereNull('employees.deleted_at'))
-                                ->whereDate('start_date', '<=', $period->end_date)
-                                ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $period->start_date));
-                        });
+                        $query->orWhereIn('employment_id', $this->eligibility->activeEmployments($period)
+                            ->whereNotIn('employment_id', $locked->exclusions()->select('employment_id'))
+                            ->select('employment_id'));
                     }
                 })->get();
 

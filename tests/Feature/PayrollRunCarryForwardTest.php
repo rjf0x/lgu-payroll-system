@@ -9,6 +9,7 @@ use App\Models\EarningType;
 use App\Models\PayrollDetail;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
+use App\Models\PayrollRunExclusion;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DeductionTypeSeeder;
@@ -79,6 +80,8 @@ class PayrollRunCarryForwardTest extends TestCase
             'earnings' => [$detail->earnings()->sole()->earning_type_id => 500],
             'deductions' => [$detail->deductions()->sole()->deduction_type_id => 100],
         ])->assertRedirect();
+        /* The older run's employee is still active but not in the copied run, so the omission is documented. */
+        PayrollRunExclusion::factory()->create(['payroll_run_id' => $run->getKey(), 'employment_id' => $older->details()->sole()->employment_id, 'excluded_by' => $officer->getKey()]);
         $this->post(route('payroll-runs.submit', $run))->assertRedirect();
         $this->assertSame('PENDING_APPROVAL', $run->refresh()->status);
         $this->assertSame($officer->getKey(), $run->submitted_by);

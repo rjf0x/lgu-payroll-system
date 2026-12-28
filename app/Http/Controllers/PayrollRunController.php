@@ -92,6 +92,9 @@ class PayrollRunController extends Controller
                 'run_type' => $request->validated('run_type'), 'status' => PayrollRun::STATUS_DRAFT, 'created_by' => auth()->id(),
                 'purpose' => $request->validated('purpose'), 'replaces_payroll_run_id' => $replacement?->getKey(),
             ]);
+            foreach ($replacement?->exclusions ?? [] as $exclusion) {
+                $run->exclusions()->save($exclusion->replicate());
+            }
             $previous = $replacement ?? ($run->run_type === 'REGULAR' ? PayrollRun::query()
                 ->where('status', PayrollRun::STATUS_FINALIZED)
                 ->where('run_type', $run->run_type)
@@ -167,6 +170,8 @@ class PayrollRunController extends Controller
             'anchor.anchoredBy',
             'anchor.verificationLogs',
             'registration.latestVerification',
+            'exclusions.employmentRecord.employee',
+            'exclusions.excludedBy',
         ]);
 
         $detailIds = $payrollRun->details->pluck('payroll_detail_id');
@@ -179,11 +184,13 @@ class PayrollRunController extends Controller
         $eligibilityIssues = $payrollRun->isEditable()
             ? $payrollRun->details->mapWithKeys(fn ($detail): array => [$detail->getKey() => $eligibility->issue($detail, $payrollRun->payrollPeriod)])->filter()
             : collect();
+        $missingEmployments = $payrollRun->isEditable() ? $eligibility->missingEmployments($payrollRun) : collect();
 
         return view('payroll-runs.show', [
             'run' => $payrollRun,
             'accountingPolicyRequired' => ! $hasAccountingPolicy,
             'eligibilityIssues' => $eligibilityIssues,
+            'missingEmployments' => $missingEmployments,
             'exceptionEmployments' => $payrollRun->isEditable() && $user->can('payroll.prepare')
                 ? EmploymentRecord::with('employee')->whereNotIn('employment_id', $payrollRun->details->pluck('employment_id'))
                     ->whereDate('start_date', '<=', $payrollRun->payrollPeriod->end_date)
@@ -196,7 +203,7 @@ class PayrollRunController extends Controller
             'totalNet' => (float) $payrollRun->details->sum('net_pay'),
             'employerContributions' => (float) PayrollEmployerContribution::whereIn('payroll_detail_id', $detailIds)->sum('amount'),
             'canSubmit' => $hasAccountingPolicy && $user->can('payroll.submit') && $payrollRun->isEditable() && $payrollRun->details->isNotEmpty()
-                && $eligibilityIssues->isEmpty()
+                && $eligibilityIssues->isEmpty() && $missingEmployments->isEmpty()
                 && $payrollRun->details->every(fn ($detail): bool => $detail->payable_days !== null && $detail->input_confirmed_at !== null && $detail->payroll_status === 'COMPUTED'),
             'isIndependentReviewer' => $independent,
             'canApprove' => $hasAccountingPolicy && $pendingReview && $user->can('payroll.approve'),

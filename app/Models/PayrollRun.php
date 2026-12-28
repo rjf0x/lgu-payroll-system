@@ -99,6 +99,11 @@ class PayrollRun extends Model
         return $this->hasMany(PayrollDetail::class, 'payroll_run_id', 'payroll_run_id');
     }
 
+    public function exclusions(): HasMany
+    {
+        return $this->hasMany(PayrollRunExclusion::class, 'payroll_run_id', 'payroll_run_id');
+    }
+
     /**
      * Alias used by scoped route-model binding for `{payroll_detail}`.
      */

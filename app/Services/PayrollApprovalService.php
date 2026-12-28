@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\EmploymentRecord;
 use App\Models\PayrollApproval;
 use App\Models\PayrollRun;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Drives the payroll approval workflow and enforces separation of duties.
@@ -45,6 +47,7 @@ class PayrollApprovalService
                 abort(422, 'Enter and confirm approved payroll inputs for every employee before submission.');
             }
             $this->computation->validateForSubmission($run);
+            $this->assertEveryEmployeeAccountedFor($run);
             $run->update([
                 'status' => PayrollRun::STATUS_PENDING_APPROVAL,
                 'submitted_by' => $user->user_id,
@@ -134,6 +137,18 @@ class PayrollApprovalService
             }
             $this->auditLogger->log('PAYROLL_FINALIZED', 'Payroll', $user->user_id, 'payroll_runs', (string) $run->payroll_run_id);
         });
+    }
+
+    private function assertEveryEmployeeAccountedFor(PayrollRun $run): void
+    {
+        $missing = $this->eligibility->missingEmployments($run);
+        if ($missing->isEmpty()) {
+            return;
+        }
+
+        $names = $missing->map(fn (EmploymentRecord $employment): string => "{$employment->employee->employee_number} ({$employment->employee->full_name})")->implode(', ');
+
+        throw ValidationException::withMessages(['completeness' => "These active employees are not in this run: {$names}. Recompute to add them, then remove anyone who should not be paid and record why."]);
     }
 
     /**

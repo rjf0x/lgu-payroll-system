@@ -30,7 +30,7 @@ class MasterDataDeletionGuard
                 || EmploymentHistory::where('from_department_id', $record->getKey())->orWhere('to_department_id', $record->getKey())->exists(),
             $record instanceof Position => $record->employmentRecords()->exists()
                 || EmploymentHistory::where('from_position_id', $record->getKey())->orWhere('to_position_id', $record->getKey())->exists(),
-            $record instanceof EmploymentRecord => $record->payrollDetails()->exists(),
+            $record instanceof EmploymentRecord => $record->payrollDetails()->exists() || $record->payrollExclusions()->exists(),
             $record instanceof SalaryGradeStep => $record->compensationProfiles()->exists(),
             $record instanceof SalarySchedule => $this->scheduleIsReferenced($record),
             $record instanceof EarningType => $record->assignments()->exists() || $record->payrollEarnings()->exists(),
