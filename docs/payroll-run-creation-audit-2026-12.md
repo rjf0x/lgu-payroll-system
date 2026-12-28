@@ -8,7 +8,8 @@ Audit date: 28 December 2026, at commit `8b9af4c`. No application source was cha
 |---|---|
 | 1 and 3 | Fixed after this audit. Submission of a regular run now requires every active employee to be included or excluded with a reason, and Compute skips exclusions. |
 | 2 | Fixed after this audit. A new period rebuilds assignment-based lines from the assignments effective now and flags hand-entered ones. Runs created before the fix keep their copied amounts. |
-| All others, including 11 | Open |
+| 11 | Fixed after this audit. Percentage lines are added once payable days give a basic pay and follow later changes to it, unless the amount was typed or cleared by hand. Lines already missing from a saved draft are not added back. |
+| All others | Open |
 
 The findings below describe the code as audited. Two limits remain from the fix: the check runs at submission only, and employees already omitted from a finalized run still cannot be paid through the app.
 

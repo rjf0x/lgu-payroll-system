@@ -1,7 +1,8 @@
 @php
     $singular = $section === 'earnings' ? 'earning' : 'deduction';
-    $entries = $types->map(function (\Illuminate\Database\Eloquent\Model $type) use ($section, $singular, $amounts, $errors): array {
+    $entries = $types->map(function (\Illuminate\Database\Eloquent\Model $type) use ($section, $singular, $amounts, $rates, $errors): array {
         $typeId = $type->getKey();
+        $calculated = $rates->has($typeId) ? $rates[$typeId].'% of basic pay, calculated on save unless you enter another amount' : null;
 
         return [
             'id' => $singular.'-'.$typeId,
@@ -9,8 +10,8 @@
             'label' => $type->{$singular.'_name'},
             'category' => $type->{$singular.'_category'} ?: 'OTHER',
             'value' => $amounts[$typeId] ?? '',
-            'hint' => $section === 'earnings' ? ($type->is_taxable ? 'Taxable earning' : 'Non-taxable earning') : null,
-            'configured' => $amounts->has($typeId) || filled(old($section.'.'.$typeId)) || $errors->has($section.'.'.$typeId),
+            'hint' => collect([$section === 'earnings' ? ($type->is_taxable ? 'Taxable earning' : 'Non-taxable earning') : null, $calculated])->filter()->implode(' · ') ?: null,
+            'configured' => $amounts->has($typeId) || $rates->has($typeId) || filled(old($section.'.'.$typeId)) || $errors->has($section.'.'.$typeId),
         ];
     })->toBase();
 

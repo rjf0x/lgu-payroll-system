@@ -73,9 +73,14 @@ class PayrollDetailController extends Controller
 
         $payrollDetail->load(['employee', 'earnings', 'deductions.deductionType']);
 
+        $percentageRates = $payrollRun->run_type === 'REGULAR'
+            ? $this->service->percentageRates($payrollDetail->employmentRecord, $payrollRun->payrollPeriod)
+            : ['earnings' => collect(), 'deductions' => collect()];
+
         return view('payroll-details.edit', [
             'run' => $payrollRun,
             'detail' => $payrollDetail,
+            'percentageRates' => $percentageRates,
             'accountingPolicyRequired' => ! $this->service->hasAccountingPolicy($payrollRun),
             'originalDetails' => PayrollDetail::where('employee_id', $payrollDetail->employee_id)
                 ->whereHas('payrollRun', fn ($query) => $query->where('status', PayrollRun::STATUS_FINALIZED))

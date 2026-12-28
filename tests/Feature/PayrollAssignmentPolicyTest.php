@@ -283,6 +283,113 @@ class PayrollAssignmentPolicyTest extends TestCase
         $this->assertSame(4, $detail->deductions()->count());
     }
 
+    /**
+     * A computed employee with a 10% allowance and a 1% loan on a 45,000 salary, before any payable days are entered.
+     *
+     * @return array{PayrollDetail, EarningType, DeductionType}
+     */
+    private function percentageDetail(): array
+    {
+        $detail = $this->detail();
+        $detail->update(['payable_days' => null, 'input_confirmed_at' => null, 'basic_pay' => 0]);
+        $allowance = EarningType::factory()->create(['is_taxable' => false]);
+        $loan = DeductionType::factory()->create(['is_statutory' => false, 'deduction_category' => 'LOAN']);
+        $this->earningAssignment($detail, $allowance, ['amount' => null, 'percentage' => 10]);
+        $this->deductionAssignment($detail, $loan, ['amount' => null, 'percentage' => 1]);
+
+        return [$this->compute($detail), $allowance, $loan];
+    }
+
+    /** Saves the edit form. Amounts left null are submitted blank, as the form does for a missing line. */
+    private function save(PayrollDetail $detail, EarningType $allowance, DeductionType $loan, float $days, ?float $earning = null, ?float $deduction = null): void
+    {
+        $this->put(route('payroll-details.update', [$detail->payrollRun, $detail]), [
+            'payable_days' => $days, 'inputs_confirmed' => 1,
+            'earnings' => [$allowance->getKey() => $earning], 'deductions' => [$loan->getKey() => $deduction],
+        ])->assertSessionHasNoErrors();
+    }
+
+    /** @return array{?string, ?string} */
+    private function percentageAmounts(PayrollDetail $detail, EarningType $allowance, DeductionType $loan): array
+    {
+        return [
+            $detail->earnings()->where('earning_type_id', $allowance->getKey())->value('amount'),
+            $detail->deductions()->where('deduction_type_id', $loan->getKey())->value('amount'),
+        ];
+    }
+
+    /** @return array<string, array{list<float>}> */
+    public static function firstEntryOfDays(): array
+    {
+        return ['entered at once' => [[22]], 'zero entered first, then corrected' => [[0, 22]]];
+    }
+
+    /** @param list<float> $entries */
+    #[DataProvider('firstEntryOfDays')]
+    public function test_percentage_assignments_are_applied_once_payable_days_give_a_basic_pay(array $entries): void
+    {
+        [$detail, $allowance, $loan] = $this->percentageDetail();
+
+        foreach ($entries as $days) {
+            $this->save($detail, $allowance, $loan, $days);
+        }
+
+        $this->assertSame(['4500.00', '450.00'], $this->percentageAmounts($detail, $allowance, $loan));
+        $this->assertSame('49500.00', $detail->fresh()->gross_pay);
+        $this->post(route('payroll-runs.submit', $detail->payrollRun))->assertSessionHasNoErrors();
+    }
+
+    public function test_percentage_amounts_follow_a_change_in_payable_days(): void
+    {
+        [$detail, $allowance, $loan] = $this->percentageDetail();
+        $this->save($detail, $allowance, $loan, 22);
+
+        $this->save($detail, $allowance, $loan, 11, 4500, 450);
+
+        $this->assertSame(['2250.00', '225.00'], $this->percentageAmounts($detail, $allowance, $loan));
+    }
+
+    public function test_amounts_typed_over_a_percentage_are_kept(): void
+    {
+        [$detail, $allowance, $loan] = $this->percentageDetail();
+        $this->save($detail, $allowance, $loan, 22, 1000, 200);
+
+        $this->save($detail, $allowance, $loan, 11, 1000, 200);
+
+        $this->assertSame(['1000.00', '200.00'], $this->percentageAmounts($detail, $allowance, $loan));
+    }
+
+    public function test_cleared_percentage_lines_stay_cleared(): void
+    {
+        [$detail, $allowance, $loan] = $this->percentageDetail();
+        $this->save($detail, $allowance, $loan, 22);
+
+        $this->save($detail, $allowance, $loan, 22);
+        $this->save($detail, $allowance, $loan, 11);
+        $this->post(route('payroll-runs.compute', $detail->payrollRun))->assertSessionHasNoErrors();
+
+        $this->assertSame([null, null], $this->percentageAmounts($detail, $allowance, $loan));
+    }
+
+    public function test_recompute_moves_percentage_amounts_with_a_changed_salary(): void
+    {
+        [$detail, $allowance, $loan] = $this->percentageDetail();
+        $this->save($detail, $allowance, $loan, 22);
+        CompensationProfile::where('employment_id', $detail->employment_id)->update(['basic_rate' => 50000]);
+
+        $this->post(route('payroll-runs.compute', $detail->payrollRun))->assertSessionHasNoErrors();
+
+        $this->assertSame(['5000.00', '500.00'], $this->percentageAmounts($detail, $allowance, $loan));
+    }
+
+    public function test_edit_form_says_which_amounts_are_calculated_from_basic_pay(): void
+    {
+        [$detail] = $this->percentageDetail();
+
+        $this->get(route('payroll-details.edit', [$detail->payrollRun, $detail]))->assertOk()
+            ->assertSee('10% of basic pay')->assertSee('1% of basic pay');
+    }
+
     public function test_forms_hide_new_unsupported_choices_and_label_legacy_values_for_correction(): void
     {
         $detail = $this->detail();

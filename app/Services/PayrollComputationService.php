@@ -145,6 +145,62 @@ class PayrollComputationService
         $this->seedDeductions($detail, $employment, $date);
     }
 
+    /**
+     * Move manually managed percentage lines with the basic pay they are a share of. A line still
+     * equal to its share of the previous basic pay is updated; a typed or cleared one is left alone.
+     * With no previous basic pay there was nothing to calculate yet, so a missing line is added.
+     */
+    private function followBasicPay(PayrollDetail $detail, EmploymentRecord $employment, string $date, float $previousBasic): void
+    {
+        $basic = (float) $detail->basic_pay;
+
+        foreach ([
+            [$detail->earnings(), 'earning_type_id', $this->earningAssignments($employment, $date), $this->addEarning(...)],
+            [$detail->deductions(), 'deduction_type_id', $this->deductionAssignments($employment, $date), $this->addDeduction(...)],
+        ] as [$relation, $typeKey, $assignments, $add]) {
+            $lines = $relation->get();
+            $presentTypes = $lines->pluck($typeKey);
+
+            foreach ($assignments->filter(fn ($assignment): bool => $assignment->amount === null && $assignment->percentage !== null) as $assignment) {
+                $previous = $this->cents($this->assignmentAmount(null, $assignment->percentage, $previousBasic));
+                $amount = $this->assignmentAmount(null, $assignment->percentage, $basic);
+
+                if ($previous === 0) {
+                    if ($amount > 0 && ! $presentTypes->contains($assignment->{$typeKey})) {
+                        $add($detail, $assignment, $amount);
+                    }
+
+                    continue;
+                }
+
+                $index = $lines->search(fn ($line): bool => $line->{$typeKey} === $assignment->{$typeKey} && $this->cents($line->amount) === $previous);
+                if ($index === false) {
+                    continue;
+                }
+                $line = $lines->pull($index);
+                $amount > 0 ? $line->update(['amount' => $amount, 'from_assignment' => true]) : $line->delete();
+            }
+        }
+    }
+
+    /**
+     * The percentage rates in effect for an employee, by type, so the edit form can say which amounts are calculated.
+     *
+     * @return array{earnings: Collection<int, float>, deductions: Collection<int, float>}
+     */
+    public function percentageRates(EmploymentRecord $employment, PayrollPeriod $period): array
+    {
+        $date = $this->compensationDate($employment, $period);
+        $rates = fn (Collection $assignments, string $typeKey): Collection => $assignments
+            ->filter(fn ($assignment): bool => $assignment->amount === null && $assignment->percentage !== null)
+            ->mapWithKeys(fn ($assignment): array => [$assignment->{$typeKey} => (float) $assignment->percentage]);
+
+        return [
+            'earnings' => $rates($this->earningAssignments($employment, $date), 'earning_type_id'),
+            'deductions' => $rates($this->deductionAssignments($employment, $date), 'deduction_type_id'),
+        ];
+    }
+
     private function computeEditableDetail(PayrollRun $run, EmploymentRecord $employment, PayrollPeriod $period): PayrollDetail
     {
         $employment->load('employee');
@@ -162,6 +218,7 @@ class PayrollComputationService
         $gradeStep = $profile?->gradeStep;
 
         $detail = $run->details()->firstOrNew(['employment_id' => $employment->employment_id]);
+        $previousBasic = (float) $detail->basic_pay;
 
         if ($run->run_type === 'REGULAR') {
             $detail->fill([
@@ -203,8 +260,10 @@ class PayrollComputationService
                 'financial.'.$detail->getKey() => "{$detail->employee_number_snapshot} ({$detail->employee_name_snapshot}): ".implode(' ', $issues),
             ]);
         }
-        if ($run->run_type === 'REGULAR' && ! $detail->manual_adjustments) {
-            $this->applyAssignments($detail, $employment, $compensationDate);
+        if ($run->run_type === 'REGULAR') {
+            $detail->manual_adjustments
+                ? $this->followBasicPay($detail, $employment, $compensationDate, $previousBasic)
+                : $this->applyAssignments($detail, $employment, $compensationDate);
         }
         foreach ($detail->earnings()->with(['earningType' => fn ($query) => $query->sharedLock()])->lockForUpdate()->get() as $earning) {
             if ($earning->earningType !== null) {
@@ -641,66 +700,79 @@ class PayrollComputationService
         return (float) $profile->basic_rate;
     }
 
-    private function seedEarnings(PayrollDetail $detail, EmploymentRecord $employment, string $periodEnd): void
+    /** @return Collection<int, EmployeeEarningAssignment> */
+    private function earningAssignments(EmploymentRecord $employment, string $date): Collection
     {
-        $assignments = EmployeeEarningAssignment::query()
+        return EmployeeEarningAssignment::query()
             ->with('earningType')
             ->where('employment_id', $employment->employment_id)
             ->where('frequency', 'MONTHLY')
             ->whereHas('earningType', fn ($query) => $query->where('status', 'ACTIVE')->where('is_recurring', true))
-            ->whereDate('effective_from', '<=', $periodEnd)
-            ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $periodEnd))
+            ->whereDate('effective_from', '<=', $date)
+            ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date))
             ->get();
+    }
 
-        foreach ($assignments as $assignment) {
+    /**
+     * Statutory and LBP deductions are handled separately.
+     *
+     * @return Collection<int, EmployeeDeductionAssignment>
+     */
+    private function deductionAssignments(EmploymentRecord $employment, string $date): Collection
+    {
+        return EmployeeDeductionAssignment::query()
+            ->with('deductionType')
+            ->where('employment_id', $employment->employment_id)
+            ->where('status', 'ACTIVE')
+            ->whereHas('deductionType', fn ($query) => $query->where('status', 'ACTIVE'))
+            ->whereDate('effective_from', '<=', $date)
+            ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date))
+            ->get()
+            ->reject(fn (EmployeeDeductionAssignment $assignment): bool => $assignment->deductionType->is_statutory || $assignment->deductionType->deduction_category === 'LBP')
+            ->values();
+    }
+
+    private function seedEarnings(PayrollDetail $detail, EmploymentRecord $employment, string $periodEnd): void
+    {
+        foreach ($this->earningAssignments($employment, $periodEnd) as $assignment) {
             $amount = $this->assignmentAmount($assignment->amount, $assignment->percentage, (float) $detail->basic_pay);
 
-            if ($amount <= 0) {
-                continue;
+            if ($amount > 0) {
+                $this->addEarning($detail, $assignment, $amount);
             }
-
-            $detail->earnings()->create([
-                'earning_type_id' => $assignment->earning_type_id,
-                'earning_name_snapshot' => $assignment->earningType->earning_name,
-                'amount' => $amount,
-                'is_taxable' => (bool) $assignment->earningType->is_taxable,
-                'from_assignment' => true,
-            ]);
         }
     }
 
     private function seedDeductions(PayrollDetail $detail, EmploymentRecord $employment, string $periodEnd): void
     {
-        $assignments = EmployeeDeductionAssignment::query()
-            ->with('deductionType')
-            ->where('employment_id', $employment->employment_id)
-            ->where('status', 'ACTIVE')
-            ->whereHas('deductionType', fn ($query) => $query->where('status', 'ACTIVE'))
-            ->whereDate('effective_from', '<=', $periodEnd)
-            ->where(fn ($query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $periodEnd))
-            ->get();
-
-        foreach ($assignments as $assignment) {
-            $type = $assignment->deductionType;
-
-            // Statutory and LBP deductions are handled separately.
-            if ($type->is_statutory || $type->deduction_category === 'LBP') {
-                continue;
-            }
-
+        foreach ($this->deductionAssignments($employment, $periodEnd) as $assignment) {
             $amount = $this->assignmentAmount($assignment->amount, $assignment->percentage, (float) $detail->basic_pay);
 
-            if ($amount <= 0) {
-                continue;
+            if ($amount > 0) {
+                $this->addDeduction($detail, $assignment, $amount);
             }
-
-            $detail->deductions()->create([
-                'deduction_type_id' => $type->deduction_type_id,
-                'deduction_name_snapshot' => $type->deduction_name,
-                'amount' => $amount,
-                'from_assignment' => true,
-            ]);
         }
+    }
+
+    private function addEarning(PayrollDetail $detail, EmployeeEarningAssignment $assignment, float $amount): void
+    {
+        $detail->earnings()->create([
+            'earning_type_id' => $assignment->earning_type_id,
+            'earning_name_snapshot' => $assignment->earningType->earning_name,
+            'amount' => $amount,
+            'is_taxable' => (bool) $assignment->earningType->is_taxable,
+            'from_assignment' => true,
+        ]);
+    }
+
+    private function addDeduction(PayrollDetail $detail, EmployeeDeductionAssignment $assignment, float $amount): void
+    {
+        $detail->deductions()->create([
+            'deduction_type_id' => $assignment->deduction_type_id,
+            'deduction_name_snapshot' => $assignment->deductionType->deduction_name,
+            'amount' => $amount,
+            'from_assignment' => true,
+        ]);
     }
 
     /**

@@ -70,8 +70,8 @@
                 </div>
             </div>
 
-            @include('payroll-details._adjustment-panel', ['section' => 'earnings', 'types' => $earningTypes, 'amounts' => $earningAmounts])
-            @include('payroll-details._adjustment-panel', ['section' => 'deductions', 'types' => $deductionTypes, 'amounts' => $deductionAmounts])
+            @include('payroll-details._adjustment-panel', ['section' => 'earnings', 'types' => $earningTypes, 'amounts' => $earningAmounts, 'rates' => $percentageRates['earnings']])
+            @include('payroll-details._adjustment-panel', ['section' => 'deductions', 'types' => $deductionTypes, 'amounts' => $deductionAmounts, 'rates' => $percentageRates['deductions']])
         </section>
 
         <x-audit-change-context />
