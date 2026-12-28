@@ -87,25 +87,29 @@ class PayrollRunController extends Controller
                 $replacement->update(['status' => PayrollRun::STATUS_CANCELLED]);
             }
 
-            $run = PayrollRun::create([
-                'payroll_period_id' => $periodId, 'run_number' => $nextNumber,
-                'run_type' => $request->validated('run_type'), 'status' => PayrollRun::STATUS_DRAFT, 'created_by' => auth()->id(),
-                'purpose' => $request->validated('purpose'), 'replaces_payroll_run_id' => $replacement?->getKey(),
-            ]);
-            foreach ($replacement?->exclusions ?? [] as $exclusion) {
-                $run->exclusions()->save($exclusion->replicate());
-            }
-            $previous = $replacement ?? ($run->run_type === 'REGULAR' ? PayrollRun::query()
+            $previous = $replacement ?? ($request->validated('run_type') === 'REGULAR' ? PayrollRun::query()
                 ->where('status', PayrollRun::STATUS_FINALIZED)
-                ->where('run_type', $run->run_type)
+                ->where('run_type', 'REGULAR')
                 ->whereHas('payrollPeriod', fn ($query) => $query
                     ->where('payroll_type', $period->payroll_type)
                     ->where('end_date', '<', $period->start_date))
+                /* The latest period first: an older one may have been finalized after it. */
+                ->orderByDesc(PayrollPeriod::select('end_date')->whereColumn('payroll_periods.payroll_period_id', 'payroll_runs.payroll_period_id'))
                 ->orderByDesc('finalized_at')
                 ->orderByDesc('payroll_run_id')
                 ->with(['details.earnings.earningType', 'details.deductions.deductionType', 'details.employerContributions', 'details.employmentRecord.employee', 'details.employmentRecord.earningAssignments', 'details.employmentRecord.deductionAssignments'])
                 ->first() : null);
 
+            $run = PayrollRun::create([
+                'payroll_period_id' => $periodId, 'run_number' => $nextNumber,
+                'run_type' => $request->validated('run_type'), 'status' => PayrollRun::STATUS_DRAFT, 'created_by' => auth()->id(),
+                'purpose' => $request->validated('purpose'), 'replaces_payroll_run_id' => $replacement?->getKey(),
+                'replacement_reason' => $replacement === null ? null : $request->validated('replacement_reason'),
+                'copied_from_payroll_run_id' => $previous?->getKey(),
+            ]);
+            foreach ($replacement?->exclusions ?? [] as $exclusion) {
+                $run->exclusions()->save($exclusion->replicate());
+            }
             foreach ($previous?->details ?? [] as $detail) {
                 $employment = $detail->employmentRecord;
                 $eligibility = app(PayrollEligibilityService::class);
@@ -171,6 +175,7 @@ class PayrollRunController extends Controller
             'createdBy',
             'submittedBy',
             'finalizedBy',
+            'copiedFrom.payrollPeriod',
             'details.employmentRecord.position',
             'details.employmentRecord.employee',
             'details.earnings',

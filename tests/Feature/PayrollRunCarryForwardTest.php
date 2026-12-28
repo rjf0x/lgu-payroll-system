@@ -326,6 +326,68 @@ class PayrollRunCarryForwardTest extends TestCase
         $this->assertNull($detail->input_confirmed_at);
     }
 
+    private function finalizedRun(string $month, int $loan, string $finalizedAt, PayrollDetail $sameEmployee): PayrollRun
+    {
+        $period = PayrollPeriod::factory()->create(['start_date' => $month.'-01', 'end_date' => $month.'-28']);
+        $run = PayrollRun::factory()->create(['payroll_period_id' => $period->getKey(), 'status' => 'FINALIZED', 'finalized_at' => $finalizedAt]);
+        PayrollDetail::factory()->create(['payroll_run_id' => $run->getKey(), 'employment_id' => $sameEmployee->employment_id, 'lbp_loan_deduction' => $loan]);
+
+        return $run;
+    }
+
+    public function test_the_latest_period_is_copied_even_when_an_older_one_was_finalized_after_it(): void
+    {
+        $this->signInOfficer();
+        $employee = PayrollDetail::factory()->create(['payroll_run_id' => PayrollRun::factory()->create(['status' => 'CANCELLED'])->getKey()]);
+        $this->finalizedRun('2025-12', 111, '2026-02-10 12:00:00', $employee);
+        $january = $this->finalizedRun('2026-01', 999, '2026-01-31 12:00:00', $employee);
+
+        $run = $this->createFebruary();
+
+        $this->assertSame('999.00', $run->details()->sole()->lbp_loan_deduction);
+        $this->assertSame($january->getKey(), $run->copied_from_payroll_run_id);
+    }
+
+    public function test_the_run_page_names_the_run_it_was_copied_from(): void
+    {
+        $source = $this->finalizedJanuary()->payrollRun;
+        $run = $this->createFebruary();
+
+        $this->get(route('payroll-runs.show', $run))->assertOk()
+            ->assertSeeText('Copied from')
+            ->assertSeeText($source->payrollPeriod->period_name.' · Run #'.$source->run_number)
+            ->assertSee(route('payroll-runs.show', $source))
+            ->assertDontSeeText('Replacement reason');
+    }
+
+    public function test_a_replacement_keeps_showing_what_it_replaced_and_why_after_it_is_cancelled(): void
+    {
+        $this->finalizedJanuary();
+        $original = $this->createFebruary();
+        $original->update(['status' => 'RETURNED']);
+        $original->approvals()->create(['approval_step' => 'RETURNED', 'action' => 'RETURNED', 'acted_by' => User::factory()->create()->getKey(), 'acted_at' => now()]);
+        $replacement = $this->createFebruary(['replaces_payroll_run_id' => $original->getKey(), 'replacement_reason' => 'Salary step was wrong']);
+        $seesLineage = fn () => $this->get(route('payroll-runs.show', $replacement))->assertOk()
+            ->assertSeeText('Replaced')
+            ->assertSeeText('February 2026 · Run #'.$original->run_number)
+            ->assertSeeText('Salary step was wrong')
+            ->assertSee(route('payroll-runs.show', $original));
+
+        $seesLineage();
+        $this->post(route('payroll-runs.cancel', $replacement), ['cancellation_reason' => 'Not needed'])->assertSessionHasNoErrors();
+        $seesLineage();
+    }
+
+    public function test_a_run_that_was_not_copied_names_no_source(): void
+    {
+        $this->signInOfficer();
+
+        $run = $this->createFebruary();
+
+        $this->assertNull($run->copied_from_payroll_run_id);
+        $this->get(route('payroll-runs.show', $run))->assertOk()->assertDontSeeText('Copied from');
+    }
+
     /** @return array<string, array{array<string, mixed>}> */
     public static function incompleteInputs(): array
     {

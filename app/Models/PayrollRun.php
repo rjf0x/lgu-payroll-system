@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'run_type',
     'purpose',
     'replaces_payroll_run_id',
+    'replacement_reason',
+    'copied_from_payroll_run_id',
     'status',
     'created_by',
     'processed_at',
@@ -75,6 +77,14 @@ class PayrollRun extends Model
     public function hasNeverBeenSubmitted(): bool
     {
         return $this->submitted_at === null && $this->approvals->isEmpty();
+    }
+
+    /**
+     * The run whose details this one started from. For a replacement, the run it replaced.
+     */
+    public function copiedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'copied_from_payroll_run_id', 'payroll_run_id');
     }
 
     public function payrollPeriod(): BelongsTo

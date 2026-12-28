@@ -146,6 +146,15 @@
                 <div><dt class="ui-muted-label">Processed</dt><dd class="mt-1 text-sm"><x-local-time :value="$run->processed_at" fallback="Not yet processed" /></dd></div>
                 <div><dt class="ui-muted-label">Submitted by</dt><dd class="mt-1 break-words text-sm">{{ $run->submittedBy?->username ?? ($run->submitted_at ? 'Unavailable user' : 'Not yet submitted') }}</dd></div>
                 <div><dt class="ui-muted-label">Finalized by</dt><dd class="mt-1 break-words text-sm">{{ $run->finalizedBy?->username ?? ($run->finalized_at ? 'Unavailable user' : 'Not yet finalized') }}</dd></div>
+                @if ($source = $run->copiedFrom)
+                    <div class="sm:col-span-2">
+                        <dt class="ui-muted-label">{{ $run->replaces_payroll_run_id !== null || $run->replacement_reason !== null ? 'Replaced' : 'Copied from' }}</dt>
+                        <dd class="mt-1 break-words text-sm"><a class="underline" href="{{ route('payroll-runs.show', $source) }}">{{ $source->payrollPeriod->period_name }} · Run #{{ $source->run_number }}</a></dd>
+                    </div>
+                @endif
+                @if ($run->replacement_reason !== null)
+                    <div class="sm:col-span-2"><dt class="ui-muted-label">Replacement reason</dt><dd class="mt-1 break-words text-sm">{{ $run->replacement_reason }}</dd></div>
+                @endif
             </dl>
         </x-card>
 

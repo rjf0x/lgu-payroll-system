@@ -12,6 +12,8 @@ Audit date: 28 December 2026, at commit `8b9af4c`. No application source was cha
 | 4 and 5 | Fixed after this audit. Only runs that were never submitted can be deleted; others are cancelled with a reason and keep their history. Deleting or cancelling a replacement restores the original. Originals stranded before the fix are not repaired. |
 | 8 | Fixed after this audit. A new period leaves payable days and the input reference blank, and marks copied lines and the LBP amount to be checked. Replacements keep the reviewed values. |
 | 9 | Fixed after this audit. The dropdown uses the run number. |
+| 7 | Fixed after this audit. The source is the run for the latest earlier period, then the latest finalized. |
+| 10 | Fixed after this audit. The source run and replacement reason are stored, logged and shown on the run page. Reasons for replacements made before the fix are only in the audit log. |
 | All others | Open |
 
 The findings below describe the code as audited. Two limits remain from the fix: the check runs at submission only, and employees already omitted from a finalized run still cannot be paid through the app.
