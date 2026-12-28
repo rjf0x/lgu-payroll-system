@@ -15,5 +15,5 @@
 @endphp
 
 @if ($copied->isNotEmpty())
-    <div {{ $attributes->class('text-sm text-warning-ink') }}>Copied from an earlier run, check: {{ $copied->implode(', ') }}</div>
+    <div {{ $attributes->class('whitespace-normal text-sm text-warning-ink') }}>Copied from an earlier run, check: {{ $copied->implode(', ') }}</div>
 @endif
