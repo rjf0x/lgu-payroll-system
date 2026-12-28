@@ -128,6 +128,8 @@ Route::middleware(['auth', EnsureAccountIsActive::class, PreventSensitiveRespons
         Route::post('payroll-runs', [PayrollRunController::class, 'store'])->name('payroll-runs.store');
         Route::delete('payroll-runs/{payroll_run}', [PayrollRunController::class, 'destroy'])
             ->whereNumber('payroll_run')->name('payroll-runs.destroy');
+        Route::post('payroll-runs/{payroll_run}/cancel', [PayrollRunController::class, 'cancel'])
+            ->whereNumber('payroll_run')->name('payroll-runs.cancel');
         Route::post('payroll-runs/{payroll_run}/compute', [PayrollRunController::class, 'compute'])
             ->whereNumber('payroll_run')->name('payroll-runs.compute');
 

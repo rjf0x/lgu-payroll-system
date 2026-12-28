@@ -26,6 +26,8 @@ class PayrollApproval extends Model
 
     public const ACTION_FINALIZED = 'FINALIZED';
 
+    public const ACTION_CANCELLED = 'CANCELLED';
+
     /**
      * @return array<string, string>
      */

@@ -82,7 +82,10 @@ All are `whereNumber('payroll_run')` so they never collide with `payroll-runs/cr
 
 - **Run page** shows status, submitter, finalizer, totals, the details table, an
   **Approval History** table, and context-aware actions:
-  - compute / submit / delete for editable runs;
+  - compute / submit for editable runs;
+  - delete for a run that was never submitted, or cancel (with a reason, keeping
+    its history) once it has approval history. Deleting or cancelling a
+    replacement run restores the run it replaced;
   - approve / return / reject for an independent reviewer while pending;
   - finalize once approved.
 - **Monthly Payroll** list has a **status filter**, and Approvers get a **Pending

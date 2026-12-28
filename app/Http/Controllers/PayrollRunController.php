@@ -14,9 +14,9 @@ use App\Services\PayrollCarryForwardPolicy;
 use App\Services\PayrollComputationService;
 use App\Services\PayrollDuplicateGuard;
 use App\Services\PayrollEligibilityService;
+use App\Services\PayrollRunRemovalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -232,22 +232,26 @@ class PayrollRunController extends Controller
             ->with('status', 'Payroll computed for '.$payrollRun->details()->count().' employee(s).');
     }
 
-    public function destroy(PayrollRun $payrollRun): RedirectResponse
+    public function destroy(Request $request, PayrollRun $payrollRun, PayrollRunRemovalService $removal): RedirectResponse
     {
         if (! $payrollRun->isEditable()) {
             return back()->with('error', 'Only draft, returned, or rejected runs can be deleted.');
         }
+        if (! $payrollRun->hasNeverBeenSubmitted()) {
+            return back()->with('error', 'This run has approval history and cannot be deleted. Cancel it instead so the history is kept.');
+        }
 
-        DB::transaction(function () use ($payrollRun): void {
-            $locked = PayrollRun::whereKey($payrollRun->getKey())->lockForUpdate()->firstOrFail();
-            abort_unless($locked->isEditable(), 422, 'Only editable payroll runs can be deleted.');
-            $before = [...$locked->getAttributes(), 'details' => $this->auditSnapshots->run($locked)];
-            $locked->delete();
-            app(AuditLogger::class)->log('PAYROLL_DELETED', 'Payroll', (int) auth()->id(), 'payroll_runs', (string) $locked->getKey(), $before, [
-                'audit_context' => app(AuditLogger::class)->context('Deleted an editable payroll run and its financial details.'),
-            ]);
-        });
+        $removal->delete($payrollRun, $request->user());
 
         return redirect()->route('payroll-runs.index')->with('status', 'Payroll run deleted.');
+    }
+
+    public function cancel(Request $request, PayrollRun $payrollRun, PayrollRunRemovalService $removal): RedirectResponse
+    {
+        $request->validate(['cancellation_reason' => ['required', 'string', 'max:2000']]);
+
+        $removal->cancel($payrollRun, $request->user(), $request->string('cancellation_reason')->toString());
+
+        return redirect()->route('payroll-runs.show', $payrollRun)->with('status', 'Payroll run cancelled. Its details and approval history are kept.');
     }
 }

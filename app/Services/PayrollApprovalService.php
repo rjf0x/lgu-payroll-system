@@ -89,7 +89,10 @@ class PayrollApprovalService
             $this->payslips->withdraw($run, (int) $user->getKey(), $remarks);
 
             $this->record($run, PayrollApproval::ACTION_REJECTED, $user, $remarks);
-            $this->auditLogger->log('PAYROLL_REJECTED', 'Payroll', $user->user_id, 'payroll_runs', (string) $run->payroll_run_id);
+            $this->auditLogger->log('PAYROLL_REJECTED', 'Payroll', $user->user_id, 'payroll_runs', (string) $run->payroll_run_id, newValues: [
+                'reason' => $remarks,
+                'status' => PayrollRun::STATUS_REJECTED,
+            ]);
         });
     }
 

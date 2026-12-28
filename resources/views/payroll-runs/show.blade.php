@@ -84,11 +84,13 @@
                             @csrf
                             <x-button icon="calculate" type="submit" :variant="$canSubmit ? 'secondary' : 'primary'" data-submitting-label="Computing payroll…">{{ $run->details->isEmpty() ? 'Compute payroll' : 'Recompute' }}</x-button>
                         </form>
-                        <form method="POST" action="{{ route('payroll-runs.destroy', $run) }}" data-confirm data-confirm-title="Delete payroll run?" data-confirm-label="Delete run" data-confirm-variant="danger" data-confirm-description="This deletes the editable run and its calculated details. This action cannot be undone." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
-                            @csrf
-                            @method('DELETE')
-                            <x-button icon="delete" type="submit" variant="danger">Delete</x-button>
-                        </form>
+                        @if ($run->hasNeverBeenSubmitted())
+                            <form method="POST" action="{{ route('payroll-runs.destroy', $run) }}" data-confirm data-confirm-title="Delete payroll run?" data-confirm-label="Delete run" data-confirm-variant="danger" data-confirm-description="This deletes the editable run and its calculated details.{{ $run->replaces_payroll_run_id ? ' The run it replaced is restored.' : '' }} This action cannot be undone." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                                @csrf
+                                @method('DELETE')
+                                <x-button icon="delete" type="submit" variant="danger">Delete</x-button>
+                            </form>
+                        @endif
                     @endif
                 @endcan
                 @if ($canSubmit)
@@ -125,6 +127,18 @@
                 @endif
             </div>
         </x-card>
+
+        @if ($canEditRows && ! $run->hasNeverBeenSubmitted())
+            <details class="no-print rounded-xl border border-line bg-surface p-4" @if ($errors->has('cancellation_reason')) open @endif>
+                <summary class="cursor-pointer text-sm font-semibold">Cancel this run</summary>
+                <p class="mt-2 text-sm text-muted">This run has approval history, so it cannot be deleted. Cancelling keeps it and its history, but it can no longer be edited or replaced. To carry its reviewed inputs into a new run, create a replacement instead.@if ($run->replaces_payroll_run_id) The run it replaced is restored. @endif</p>
+                <form method="POST" action="{{ route('payroll-runs.cancel', $run) }}" class="mt-3 space-y-3" data-confirm data-confirm-title="Cancel this payroll run?" data-confirm-label="Cancel run" data-confirm-variant="danger" data-confirm-description="The run is kept with its history and can no longer be edited, submitted, or replaced." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                    @csrf
+                    <x-form.textarea name="cancellation_reason" label="Cancellation reason" required maxlength="2000" />
+                    <x-button icon="delete" type="submit" variant="danger">Cancel run</x-button>
+                </form>
+            </details>
+        @endif
 
         <x-card heading="Run overview">
             <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">

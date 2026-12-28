@@ -69,6 +69,14 @@ class PayrollRun extends Model
         ], true);
     }
 
+    /**
+     * Approval history, not status, decides: recomputing a returned run makes it a draft again.
+     */
+    public function hasNeverBeenSubmitted(): bool
+    {
+        return $this->submitted_at === null && $this->approvals->isEmpty();
+    }
+
     public function payrollPeriod(): BelongsTo
     {
         return $this->belongsTo(PayrollPeriod::class, 'payroll_period_id', 'payroll_period_id');
