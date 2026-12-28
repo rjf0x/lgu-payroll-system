@@ -66,7 +66,8 @@ class PayrollRunCarryForwardTest extends TestCase
         $this->assertSame($detail->employee_id, $copy->employee_id);
         $this->assertSame('45000.00', $copy->net_pay);
         $this->assertNull($copy->input_confirmed_at);
-        $this->assertSame('Approved summary HR-123', $copy->input_reference);
+        $this->assertNull($copy->input_reference);
+        $this->assertNull($copy->payable_days);
         $this->assertNull($copy->input_recorded_by);
         $this->assertSame('INPUT_REQUIRED', $copy->payroll_status);
         $this->assertFalse($copy->manual_adjustments);
@@ -195,7 +196,7 @@ class PayrollRunCarryForwardTest extends TestCase
 
         $this->assertSame('3500.00', $copy->earnings()->sole()->amount);
         $this->assertSame('1500.00', $copy->deductions()->where('deduction_type_id', $loan->getKey())->sole()->amount);
-        $this->assertSame('43500.00', $copy->gross_pay);
+        $this->assertSame('3500.00', $copy->gross_pay);
         $this->assertSame((string) $copy->deductions()->sum('amount'), $copy->total_deductions);
         $this->assertSame('INPUT_REQUIRED', $copy->payroll_status);
         $this->assertFalse($copy->manual_adjustments);
@@ -210,9 +211,13 @@ class PayrollRunCarryForwardTest extends TestCase
         CompensationProfile::where('employment_id', $source->employment_id)->update(['effective_to' => '2026-01-31']);
         CompensationProfile::factory()->create(['employment_id' => $source->employment_id, 'basic_rate' => 50000, 'effective_from' => '2026-02-01']);
 
-        $copy = $this->createFebruary()->details()->sole();
+        $run = $this->createFebruary();
+        $copy = $run->details()->sole();
+        $this->put(route('payroll-details.update', [$run, $copy]), [
+            'payable_days' => 22, 'inputs_confirmed' => 1, 'earnings' => [$allowance->getKey() => null],
+        ])->assertSessionHasNoErrors();
 
-        $this->assertSame('50000.00', $copy->basic_pay);
+        $this->assertSame('50000.00', $copy->fresh()->basic_pay);
         $this->assertSame('5000.00', $copy->earnings()->sole()->amount);
     }
 
@@ -269,6 +274,56 @@ class PayrollRunCarryForwardTest extends TestCase
         $detail = $replacement->details()->sole();
         $this->assertSame('2000.00', $detail->earnings()->sole()->amount);
         $this->assertTrue($detail->manual_adjustments);
+    }
+
+    public function test_a_new_period_leaves_attendance_blank_so_it_cannot_be_confirmed_as_copied(): void
+    {
+        $this->finalizedJanuary();
+        $run = $this->createFebruary();
+        $copy = $run->details()->sole();
+
+        $this->post(route('payroll-details.confirm', [$run, $copy]), ['inputs_confirmed' => 1])->assertSessionHasErrors('payable_days');
+
+        $this->assertNull($copy->fresh()->payable_days);
+        $this->assertNull($copy->fresh()->input_reference);
+        $this->assertSame('0.00', $copy->fresh()->basic_pay);
+        $this->assertNull($copy->fresh()->input_confirmed_at);
+        $this->get(route('payroll-runs.show', $run))->assertOk()->assertDontSee('Confirm and save payroll inputs for');
+    }
+
+    public function test_a_copied_bank_loan_amount_is_flagged_for_review_until_the_inputs_are_confirmed(): void
+    {
+        $this->finalizedJanuary()->update(['lbp_loan_deduction' => 750]);
+        $run = $this->createFebruary();
+        $copy = $run->details()->sole();
+        $warning = 'Copied from an earlier run, check: LBP loan ₱750.00';
+
+        $this->get(route('payroll-runs.show', $run))->assertOk()->assertSeeText($warning);
+        $this->get(route('payroll-details.edit', [$run, $copy]))->assertOk()->assertSeeText($warning);
+
+        $this->put(route('payroll-details.update', [$run, $copy]), ['payable_days' => 22, 'inputs_confirmed' => 1, 'lbp_loan_deduction' => 750])
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('payroll-runs.show', $run))->assertOk()->assertDontSeeText($warning);
+        $this->get(route('payroll-details.edit', [$run, $copy]))->assertOk()->assertDontSeeText($warning);
+    }
+
+    public function test_a_replacement_run_keeps_the_attendance_already_reviewed_for_the_same_period(): void
+    {
+        $this->finalizedJanuary();
+        $original = $this->createFebruary();
+        $this->put(route('payroll-details.update', [$original, $original->details()->sole()]), [
+            'payable_days' => 19, 'input_reference' => 'DTR February 2026', 'inputs_confirmed' => 1,
+        ])->assertSessionHasNoErrors();
+        $original->update(['status' => 'RETURNED']);
+        $original->approvals()->create(['approval_step' => 'RETURNED', 'action' => 'RETURNED', 'acted_by' => User::factory()->create()->getKey(), 'acted_at' => now()]);
+
+        $replacement = $this->createFebruary(['replaces_payroll_run_id' => $original->getKey(), 'replacement_reason' => 'Correct the salary']);
+
+        $detail = $replacement->details()->sole();
+        $this->assertSame('19.00', $detail->payable_days);
+        $this->assertSame('DTR February 2026', $detail->input_reference);
+        $this->assertNull($detail->input_confirmed_at);
     }
 
     /** @return array<string, array{array<string, mixed>}> */

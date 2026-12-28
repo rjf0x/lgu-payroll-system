@@ -10,6 +10,7 @@
     @if ($eligibilityIssue)
         <x-alert variant="warning">{{ $eligibilityIssue }}</x-alert>
     @endif
+    <x-copied-lines :detail="$detail" class="mb-4 rounded-lg border border-warning-border bg-warning-soft p-4" />
     <form data-warn-unsaved method="POST" action="{{ route('payroll-details.update', [$run, $detail]) }}" class="payroll-detail-form ui-compact-form flex flex-col gap-4" data-payroll-detail-form data-submit-feedback>
         @csrf
         @method('PUT')

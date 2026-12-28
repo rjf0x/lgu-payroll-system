@@ -10,6 +10,8 @@ Audit date: 28 December 2026, at commit `8b9af4c`. No application source was cha
 | 2 | Fixed after this audit. A new period rebuilds assignment-based lines from the assignments effective now and flags hand-entered ones. Runs created before the fix keep their copied amounts. |
 | 11 | Fixed after this audit. Percentage lines are added once payable days give a basic pay and follow later changes to it, unless the amount was typed or cleared by hand. Lines already missing from a saved draft are not added back. |
 | 4 and 5 | Fixed after this audit. Only runs that were never submitted can be deleted; others are cancelled with a reason and keep their history. Deleting or cancelling a replacement restores the original. Originals stranded before the fix are not repaired. |
+| 8 | Fixed after this audit. A new period leaves payable days and the input reference blank, and marks copied lines and the LBP amount to be checked. Replacements keep the reviewed values. |
+| 9 | Fixed after this audit. The dropdown uses the run number. |
 | All others | Open |
 
 The findings below describe the code as audited. Two limits remain from the fix: the check runs at submission only, and employees already omitted from a finalized run still cannot be paid through the app.

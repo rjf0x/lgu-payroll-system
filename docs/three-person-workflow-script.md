@@ -62,7 +62,7 @@ I click **Compute payroll** to generate the employee breakdown using the applica
 
 *[Point to the employee input status indicators.]*
 
-“The row indicators distinguish **Needs Input**, **Needs Confirmation**, **Needs Recomputation**, and **Confirmed**. Copied inputs require fresh confirmation for this period.
+“The row indicators distinguish **Needs Input**, **Needs Confirmation**, **Needs Recomputation**, and **Confirmed**. Copied inputs require fresh confirmation for this period. Payable days and the input reference are not copied from the previous period, so I enter them again; copied adjustments and bank loan amounts are marked to be checked.
 
 I use **Edit** for missing payable days or unresolved eligibility. For reviewed existing inputs, **Confirm & Save** confirms and recomputes them.”
 

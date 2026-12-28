@@ -124,6 +124,8 @@ class PayrollRunController extends Controller
                     'eligibility_resolved_by' => null,
                     'eligibility_resolved_at' => null,
                     'eligibility_context' => null,
+                    /* Attendance belongs to one period; only a same-period replacement may keep it. */
+                    ...($replacement === null ? ['payable_days' => null, 'input_reference' => null] : []),
                 ]);
                 $copy->save();
 
@@ -156,7 +158,9 @@ class PayrollRunController extends Controller
         return redirect()
             ->route('payroll-runs.show', $run)
             ->with('status', $run->details()->exists()
-                ? 'Payroll run created with provisional source inputs. Confirm and recompute every employee for this coverage period before submitting.'
+                ? ($run->replaces_payroll_run_id !== null
+                    ? 'Payroll run created with the replaced run’s inputs. Confirm and recompute every employee before submitting.'
+                    : 'Payroll run created from the previous one. Enter this period’s payable days for every employee before submitting.')
                 : ($run->run_type === 'REGULAR' ? 'Payroll run created. Compute it to generate payroll details.' : 'Payroll run created. Include employees explicitly, then enter additional amounts, coverage, references, and accounting authorization.'));
     }
 

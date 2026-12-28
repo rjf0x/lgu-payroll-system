@@ -137,6 +137,19 @@ class PayrollRunFlowTest extends TestCase
         $this->assertSame('37991.67', (string) $detail->net_pay);
     }
 
+    public function test_the_replacement_list_names_runs_by_their_number_within_the_period(): void
+    {
+        $period = $this->period();
+        PayrollRun::factory()->create(['status' => PayrollRun::STATUS_CANCELLED]);
+        $returned = PayrollRun::factory()->create([
+            'payroll_period_id' => $period->payroll_period_id, 'run_number' => 7, 'status' => PayrollRun::STATUS_RETURNED,
+        ]);
+
+        $this->actingAs($this->userWithRole(Role::PAYROLL_OFFICER))->get(route('payroll-runs.create'))->assertOk()
+            ->assertSeeText('Run #7 / '.$period->period_name)
+            ->assertDontSeeText('Run #'.$returned->getKey().' / '.$period->period_name);
+    }
+
     public function test_viewer_cannot_prepare_payroll(): void
     {
         $viewer = $this->userWithRole(Role::VIEWER);
