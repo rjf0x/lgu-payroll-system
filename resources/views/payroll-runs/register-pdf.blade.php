@@ -12,6 +12,8 @@
         th, td { border: 0.5pt solid #475569; padding: {{ $fontSize / 2 }}pt {{ $fontSize * $cellPadding }}pt; vertical-align: middle; }
         th { background: #e2e8f0; text-align: center; }
         .title th { border-width: 0 0 0.5pt; background: white; font-size: 12pt; padding: 0 0 6pt; }
+        .register-title-meta { font-size: 8pt; font-weight: normal; margin-top: 2pt; }
+        .register-not-final { font-size: 9pt; font-weight: bold; }
         .number { text-align: right; white-space: nowrap; }
         .employee-number { white-space: nowrap; }
         .totals td { background: #e2e8f0; border-top: 1.5pt solid black; font-weight: bold; }
@@ -21,7 +23,7 @@
     <table>
         <thead>
             <tr class="title">
-                <th colspan="{{ count($headings) }}">Municipality of Basey, Samar</th>
+                <th colspan="{{ count($headings) }}">@include('payroll-runs._register-title')</th>
             </tr>
             <tr>
                 @foreach ($headings as $heading)

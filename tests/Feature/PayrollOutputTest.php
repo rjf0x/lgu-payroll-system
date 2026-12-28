@@ -14,6 +14,7 @@ use App\Models\Position;
 use App\Models\Role;
 use App\Models\SalaryGradeStep;
 use App\Models\SalarySchedule;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\PayrollComputationService;
 use App\Services\PayrollRegisterService;
@@ -25,6 +26,7 @@ use Database\Seeders\StatutoryConfigSeeder;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\View;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PayrollOutputTest extends TestCase
@@ -144,6 +146,38 @@ class PayrollOutputTest extends TestCase
         $this->assertSame($register->viewData('rows'), $printed['rows']);
         $this->assertSame($register->viewData('totals'), $printed['totals']);
         $this->assertSame($register->viewData('headings'), $printed['headings']);
+    }
+
+    #[DataProvider('registerStatuses')]
+    public function test_printed_register_identifies_the_run_and_flags_one_that_is_not_final(string $status, string $label, bool $isFinal): void
+    {
+        SystemSetting::query()->where('setting_key', 'organization_name')->update(['value' => 'Municipality of Sample']);
+        $run = $this->makeRun($status);
+        $run->payrollPeriod->update(['period_name' => 'January 2025']);
+        $printed = [];
+        View::composer('payroll-runs.register-pdf', function (ViewContract $view) use (&$printed): void {
+            $printed = $view->getData();
+        });
+
+        $this->actingAs($this->officer());
+        $screen = $this->get(route('payroll-runs.register', $run))->assertOk()->getContent();
+        $this->get(route('payroll-runs.register.download', $run))->assertOk();
+        $pdf = view('payroll-runs.register-pdf', $printed)->render();
+
+        foreach ([$screen, $pdf] as $document) {
+            $this->assertStringContainsString('Municipality of Sample', $document);
+            $this->assertStringContainsString('Payroll Register · January 2025 · Run #'.$run->run_number, $document);
+            $this->assertStringContainsString('Coverage Jan 01, 2025 – Jan 31, 2025 · Pay date Jan 31, 2025 · Status: '.$label, $document);
+            $this->assertSame(! $isFinal, str_contains($document, 'NOT FINAL'));
+        }
+    }
+
+    public static function registerStatuses(): array
+    {
+        return [
+            'pending approval' => [PayrollRun::STATUS_PENDING_APPROVAL, 'Pending Approval', false],
+            'finalized' => [PayrollRun::STATUS_FINALIZED, 'Finalized', true],
+        ];
     }
 
     public function test_register_headings_keep_the_identifier_only_when_two_columns_share_a_name(): void

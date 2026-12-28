@@ -13,7 +13,7 @@
         @elseif ($anchor->anchor_status === 'FAILED')
             <x-alert variant="error">The legacy anchoring transaction failed. Preserve its evidence and contact the administrator; legacy network resubmission is disabled.</x-alert>
         @elseif ($latestCheck)
-            <p class="mb-3"><x-status :value="$latestCheck->verification_result" /> ? Last checked <x-local-time :value="$latestCheck->verified_at" show-timezone /></p>
+            <p class="mb-3"><x-status :value="$latestCheck->verification_result" /> · Last checked <x-local-time :value="$latestCheck->verified_at" show-timezone /></p>
             <p>{{ $latestCheck->verification_result === 'MATCH' ? 'At the last check, payroll data matched the anchored hash.' : 'At the last check, payroll data or the local anchor hash differed from the anchored evidence. Ask the administrator to investigate.' }}</p>
         @else
             <p>No integrity check has been recorded for this anchor.</p>

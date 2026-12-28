@@ -58,7 +58,7 @@
                 <span>Menu</span>
             </button>
             <div class="min-w-0 flex-1 basis-[calc(100%_-_7rem)] lg:min-w-48 lg:basis-0">
-                <p class="hidden text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-brand sm:block">Municipal Accounting Office · LGU Basey, Samar</p>
+                <p class="hidden text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-brand sm:block">Municipal Accounting Office<span class="lg:hidden"> · {{ $systemSettings['organization_name'] }}</span></p>
                 <h1 class="break-words text-lg font-semibold tracking-tight sm:text-2xl">@yield('heading', 'Dashboard')</h1>
             </div>
             <div id="besu-status" data-status-url="{{ route('blockchain.status') }}" role="status" aria-live="polite" aria-atomic="true" title="Node connection only. Check a payroll registration for confirmation and integrity." class="ui-status-chip no-print max-w-full">

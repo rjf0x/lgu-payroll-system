@@ -126,6 +126,21 @@ class DailyWorkflowTest extends TestCase
         $this->assertSame(1, $document->query('//dialog[@id="confirmation-dialog" and @aria-labelledby="confirmation-title"]')->length);
     }
 
+    public function test_destructive_payroll_confirmations_name_the_action_and_are_marked_dangerous(): void
+    {
+        $approver = $this->userWithRoles(Role::APPROVER);
+        $pending = PayrollRun::factory()->create(['status' => 'PENDING_APPROVAL']);
+        $review = $this->document($this->actingAs($approver)->get(route('payroll-runs.show', $pending))->assertOk()->getContent());
+        $officer = $this->userWithRoles(Role::PAYROLL_OFFICER);
+        $draft = PayrollRun::factory()->create(['status' => 'DRAFT']);
+        $preparation = $this->document($this->actingAs($officer)->get(route('payroll-runs.show', $draft))->assertOk()->getContent());
+
+        $reject = '//button[@formaction="'.route('payroll-runs.reject', $pending).'"]';
+        $delete = '//form[@action="'.route('payroll-runs.destroy', $draft).'"]';
+        $this->assertSame(1, $review->query($reject.'[@data-confirm-label="Reject payroll" and @data-confirm-variant="danger"]')->length);
+        $this->assertSame(1, $preparation->query($delete.'[@data-confirm-label="Delete run" and @data-confirm-variant="danger"]')->length);
+    }
+
     public function test_dashboard_prioritizes_corrections_and_combines_roles_without_self_review(): void
     {
         $user = $this->userWithRoles(Role::ADMIN, Role::PAYROLL_OFFICER, Role::APPROVER);

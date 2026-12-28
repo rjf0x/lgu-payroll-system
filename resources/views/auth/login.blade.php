@@ -23,7 +23,6 @@
 
                     <div class="py-12">
                         <p class="border-l-2 border-gold pl-4 font-heading text-2xl font-semibold text-gold-soft">Municipal Accounting Office</p>
-                        <p class="mt-3 pl-4 text-on-navy">LGU Basey, Samar</p>
                     </div>
                 </aside>
 
@@ -33,7 +32,7 @@
                             <x-basey-seal class="size-11" />
                             <div class="min-w-0">
                                 <p class="break-words text-sm font-semibold">{{ $systemSettings['system_name'] }}</p>
-                                <p class="break-words text-sm text-muted">Municipal Accounting Office · LGU Basey, Samar</p>
+                                <p class="break-words text-sm text-muted">Municipal Accounting Office · {{ $systemSettings['organization_name'] }}</p>
                             </div>
                         </div>
 

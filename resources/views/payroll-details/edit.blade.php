@@ -76,23 +76,22 @@
 
         <x-audit-change-context />
 
-        <div class="px-1">
-            <label for="inputs_confirmed" class="flex min-h-11 items-start gap-2 text-sm">
-                <input id="inputs_confirmed" type="checkbox" name="inputs_confirmed" value="1" @checked(old('inputs_confirmed')) required aria-invalid="{{ $errors->has('inputs_confirmed') ? 'true' : 'false' }}" @if ($errors->has('inputs_confirmed')) aria-describedby="inputs_confirmed-error" @endif class="mt-0.5 h-5 w-5 shrink-0">
-                <span>I confirm these payable days and adjustments match the approved source, including when no adjustments are needed.</span>
-            </label>
-            <x-form.feedback name="inputs_confirmed" id="inputs_confirmed" />
-        </div>
-
-        <div class="payroll-detail-actions sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-xl border border-line bg-surface p-3 shadow-sm" aria-label="Payroll summary and actions">
+        <div class="payroll-detail-actions sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-xl border border-line bg-surface p-3 shadow-sm" aria-label="Payroll summary and actions">
+            <div class="w-full border-b border-line pb-1">
+                <label for="inputs_confirmed" class="flex min-h-11 items-center gap-2 text-xs sm:min-h-8 sm:text-sm">
+                    <input id="inputs_confirmed" type="checkbox" name="inputs_confirmed" value="1" @checked(old('inputs_confirmed')) required aria-invalid="{{ $errors->has('inputs_confirmed') ? 'true' : 'false' }}" @if ($errors->has('inputs_confirmed')) aria-describedby="inputs_confirmed-error" @endif class="h-5 w-5 shrink-0">
+                    <span>I confirm these payable days and adjustments match the approved source, including when no adjustments are needed.</span>
+                </label>
+                <x-form.feedback name="inputs_confirmed" id="inputs_confirmed" />
+            </div>
             <div class="min-w-0">
                 <p class="text-xs font-semibold text-muted">Last computed · PHP</p>
-                <dl class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                <dl class="flex flex-wrap gap-x-5 gap-y-1 text-xs sm:mt-1">
                     <div class="hidden sm:block"><dt class="text-muted">Gross pay</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->gross_pay, 2) }}</dd></div>
                     <div class="hidden sm:block"><dt class="text-muted">Deductions + LBP</dt><dd class="text-sm font-semibold tabular-nums">{{ number_format((float) $detail->total_deductions + (float) $detail->lbp_loan_deduction, 2) }}</dd></div>
-                    <div><dt class="text-navy">Net pay</dt><dd class="text-sm font-bold tabular-nums text-navy">{{ number_format((float) $detail->net_pay, 2) }}</dd></div>
+                    <div class="flex items-baseline gap-2 sm:block"><dt class="text-navy">Net pay</dt><dd class="text-sm font-bold tabular-nums text-navy">{{ number_format((float) $detail->net_pay, 2) }}</dd></div>
                 </dl>
-                <p data-payroll-save-status role="status" class="mt-1 text-xs text-muted">{{ session()->hasOldInput() ? 'Unsaved changes. Totals update when you save.' : 'Totals update when you save.' }}</p>
+                <p data-payroll-save-status role="status" class="text-xs text-muted sm:mt-1">{{ session()->hasOldInput() ? 'Unsaved changes. Totals update when you save.' : 'Totals update when you save.' }}</p>
             </div>
             <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <x-button icon="save" type="submit" variant="primary" class="flex-1 sm:flex-none" data-submitting-label="Saving & recomputing…">Save &amp; Recompute</x-button>

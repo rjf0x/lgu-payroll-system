@@ -54,7 +54,7 @@
                         <td class="ui-table-primary">{{ \Illuminate\Support\Str::headline(strtolower($report->report_type)) }}<span class="ui-table-secondary">Download request</span></td>
                         <td class="ui-wrap">
                             @if ($reportRun)
-                                <a href="{{ route('payroll-runs.register', $reportRun) }}">{{ $reportRun->payrollPeriod->period_name }} ? Run #{{ $reportRun->run_number }}</a>
+                                <a href="{{ route('payroll-runs.register', $reportRun) }}">{{ $reportRun->payrollPeriod->period_name }} · Run #{{ $reportRun->run_number }}</a>
                             @else
                                 Payroll scope unavailable
                             @endif

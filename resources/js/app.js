@@ -94,6 +94,10 @@ document.addEventListener('submit', (event) => {
         document.getElementById('confirmation-title').textContent = submitter?.dataset.confirmTitle || form.dataset.confirmTitle || 'Confirm payroll action';
         document.getElementById('confirmation-description').textContent = submitter?.dataset.confirmDescription || form.dataset.confirmDescription;
         document.getElementById('confirmation-context').textContent = form.dataset.confirmContext;
+        const accept = document.getElementById('confirmation-accept');
+        const variant = submitter?.dataset.confirmVariant || form.dataset.confirmVariant || 'primary';
+        accept.querySelector('[data-button-label]').textContent = submitter?.dataset.confirmLabel || form.dataset.confirmLabel || 'Confirm';
+        ['primary', 'success', 'warning', 'danger'].forEach((name) => accept.classList.toggle(`ui-button-${name}`, name === variant));
         pendingConfirmation = { form, submitter };
         confirmation.showModal();
         return;

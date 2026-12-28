@@ -4,7 +4,15 @@
 @section('heading', 'Payroll Run · '.$run->payrollPeriod->period_name.' #'.$run->run_number)
 
 @section('content')
-    @php($confirmationContext = $run->payrollPeriod->period_name.' · Run #'.$run->run_number.' · '.$run->details->count().' employees · Net pay ₱'.number_format($totalNet, 2))
+    @php
+        $confirmationContext = $run->payrollPeriod->period_name.' · Run #'.$run->run_number.' · '.$run->details->count().' employees · Net pay ₱'.number_format($totalNet, 2);
+        $canEditRows = $run->isEditable() && auth()->user()->can('payroll.prepare');
+        $hasRowsToConfirm = $canEditRows && $run->details->contains(fn ($detail) => $detail->payable_days !== null
+            && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED')
+            && ! $eligibilityIssues->has($detail->getKey()));
+        /* Net Pay is pinned beside Actions, so the Actions width has to be known. */
+        $actionsWidth = $hasRowsToConfirm ? '13rem' : ($canEditRows ? '6rem' : '8rem');
+    @endphp
     <x-page-header :description="$run->payrollPeriod->period_name.' · Run #'.$run->run_number.' · '.str_replace('_', ' ', ucfirst(strtolower($run->run_type))).' payroll'">
         <x-status :value="$run->status" />
     </x-page-header>
@@ -60,7 +68,7 @@
                     <h2 id="breakdown-heading" class="text-lg font-semibold">Employee breakdown</h2>
                     <p class="text-sm text-muted">Amounts in Philippine pesos. Scroll within the table for all columns.</p>
                 </div>
-                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true">
+                <x-table label="Employee payroll breakdown" :sticky-first="true" :compact="true" style="--pin-actions: {{ $actionsWidth }}">
                     <thead>
                         <tr>
                             <th scope="col" class="ui-table-primary">Employee</th>
@@ -71,8 +79,8 @@
                             <th scope="col" class="ui-money text-right tabular-nums">Deductions</th>
                             <th scope="col" class="ui-money text-right tabular-nums">Net pay before LBP</th>
                             <th scope="col" class="ui-money text-right tabular-nums">LBP deduction</th>
-                            <th scope="col" class="ui-money text-right tabular-nums">Net Pay</th>
-                            <th scope="col" class="text-right ui-table-actions">Actions</th>
+                            <th scope="col" class="ui-money ui-table-pin-net text-right tabular-nums">Net Pay</th>
+                            <th scope="col" class="text-right ui-table-actions ui-table-pin-actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -107,13 +115,13 @@
                                 <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->total_deductions, 2) }}</td>
                                 <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->nthp_before_lbp, 2) }}</td>
                                 <td class="ui-money text-right tabular-nums">{{ number_format((float) $detail->lbp_loan_deduction, 2) }}</td>
-                                <td class="ui-money font-semibold text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
-                                <td class="text-right ui-table-actions">
+                                <td class="ui-money ui-table-pin-net font-semibold text-right tabular-nums">{{ number_format((float) $detail->net_pay, 2) }}</td>
+                                <td class="text-right ui-table-actions ui-table-pin-actions">
                                     @can('payroll.prepare')
                                         @if ($run->isEditable())
-                                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                            <div class="flex items-center justify-end gap-2">
                                                 @if ($detail->payable_days !== null && ($detail->input_confirmed_at === null || $detail->payroll_status !== 'COMPUTED') && ! $eligibilityIssues->has($detail->getKey()))
-                                                    <form method="POST" action="{{ route('payroll-details.confirm', [$run, $detail]) }}" data-confirm data-confirm-title="Confirm employee payroll inputs?" data-confirm-description="I confirm the existing payable days, earnings, deductions, and loan inputs match the approved source for this payroll period. Save these inputs and recompute this employee's payroll." data-confirm-context="{{ $detail->employee_name_snapshot.' / '.$detail->payable_days.' payable days / '.$run->payrollPeriod->period_name }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                                                    <form method="POST" action="{{ route('payroll-details.confirm', [$run, $detail]) }}" data-confirm data-confirm-title="Confirm employee payroll inputs?" data-confirm-label="Confirm &amp; save" data-confirm-description="I confirm the existing payable days, earnings, deductions, and loan inputs match the approved source for this payroll period. Save these inputs and recompute this employee's payroll." data-confirm-context="{{ $detail->employee_name_snapshot.' / '.$detail->payable_days.' payable days / '.$run->payrollPeriod->period_name }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
                                                         @csrf
                                                         <input type="hidden" name="inputs_confirmed" value="1">
                                                         <x-button type="submit" variant="primary" class="ui-button-compact" :aria-label="'Confirm and save payroll inputs for '.$detail->employee_name_snapshot" data-submitting-label="Saving…">Confirm &amp; Save</x-button>
@@ -154,11 +162,11 @@
             <div class="flex flex-wrap items-start gap-3">
                 @can('payroll.prepare')
                     @if ($run->isEditable())
-                        <form method="POST" action="{{ route('payroll-runs.compute', $run) }}" @if ($run->details->isNotEmpty()) data-confirm data-confirm-title="Recompute payroll?" data-confirm-description="Recomputation refreshes calculated totals using current compensation and statutory settings. Confirmed payable days and manual adjustments are retained. Review the totals afterwards." @endif data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                        <form method="POST" action="{{ route('payroll-runs.compute', $run) }}" @if ($run->details->isNotEmpty()) data-confirm data-confirm-title="Recompute payroll?" data-confirm-label="Recompute payroll" data-confirm-description="Recomputation refreshes calculated totals using current compensation and statutory settings. Confirmed payable days and manual adjustments are retained. Review the totals afterwards." @endif data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
                             @csrf
                             <x-button icon="calculate" type="submit" :variant="$canSubmit ? 'secondary' : 'primary'" data-submitting-label="Computing payroll…">{{ $run->details->isEmpty() ? 'Compute payroll' : 'Recompute' }}</x-button>
                         </form>
-                        <form method="POST" action="{{ route('payroll-runs.destroy', $run) }}" data-confirm data-confirm-title="Delete payroll run?" data-confirm-description="This deletes the editable run and its calculated details. This action cannot be undone." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                        <form method="POST" action="{{ route('payroll-runs.destroy', $run) }}" data-confirm data-confirm-title="Delete payroll run?" data-confirm-label="Delete run" data-confirm-variant="danger" data-confirm-description="This deletes the editable run and its calculated details. This action cannot be undone." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
                             @csrf
                             @method('DELETE')
                             <x-button icon="delete" type="submit" variant="danger">Delete</x-button>
@@ -166,7 +174,7 @@
                     @endif
                 @endcan
                 @if ($canSubmit)
-                    <form method="POST" action="{{ route('payroll-runs.submit', $run) }}" data-confirm data-confirm-title="Submit for approval?" data-confirm-description="The run will be sent for independent review and will no longer be editable until returned or rejected." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                    <form method="POST" action="{{ route('payroll-runs.submit', $run) }}" data-confirm data-confirm-title="Submit for approval?" data-confirm-label="Submit for approval" data-confirm-description="The run will be sent for independent review and will no longer be editable until returned or rejected." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || confirm(this.dataset.confirmDescription + '\n' + this.dataset.confirmContext)" data-submit-feedback>
                         @csrf
                         <x-button icon="send" type="submit" variant="primary">Submit for approval</x-button>
                     </form>
@@ -177,19 +185,19 @@
                         <x-form.textarea name="remarks" label="Review remarks" id="approval-remarks" maxlength="2000" hint="Approval remarks (optional). A reason is required to return or reject this payroll." />
                         <div class="flex flex-wrap gap-3">
                             @if ($canApprove)
-                                <x-button icon="approve" type="submit" variant="success" :formaction="route('payroll-runs.approve', $run)" data-confirm-title="Approve payroll?" data-confirm-description="This records your approval. Finalization remains a separate action.">Approve</x-button>
+                                <x-button icon="approve" type="submit" variant="success" :formaction="route('payroll-runs.approve', $run)" data-confirm-title="Approve payroll?" data-confirm-label="Approve payroll" data-confirm-variant="success" data-confirm-description="This records your approval. Finalization remains a separate action.">Approve</x-button>
                             @endif
                             @if ($canReturn)
-                                <x-button icon="return" type="submit" variant="warning" :formaction="route('payroll-runs.return', $run)" data-requires-remarks data-confirm-title="Return for correction?" data-confirm-description="This returns the run to preparation. Your remarks explain what must be corrected.">Return</x-button>
+                                <x-button icon="return" type="submit" variant="warning" :formaction="route('payroll-runs.return', $run)" data-requires-remarks data-confirm-title="Return for correction?" data-confirm-label="Return payroll" data-confirm-variant="warning" data-confirm-description="This returns the run to preparation. Your remarks explain what must be corrected.">Return</x-button>
                             @endif
                             @if ($canReject)
-                                <x-button icon="reject" type="submit" variant="danger" :formaction="route('payroll-runs.reject', $run)" data-requires-remarks data-confirm-title="Reject payroll?" data-confirm-description="This records a rejection and reopens the run for correction. Your reason will be saved in the approval history.">Reject</x-button>
+                                <x-button icon="reject" type="submit" variant="danger" :formaction="route('payroll-runs.reject', $run)" data-requires-remarks data-confirm-title="Reject payroll?" data-confirm-label="Reject payroll" data-confirm-variant="danger" data-confirm-description="This records a rejection and reopens the run for correction. Your reason will be saved in the approval history.">Reject</x-button>
                             @endif
                         </div>
                     </form>
                 @endif
                 @if ($canFinalize)
-                    <form method="POST" action="{{ route('payroll-runs.finalize', $run) }}" data-confirm data-confirm-title="Finalize payroll?" data-confirm-description="Finalization locks this run against editing and recomputation. Confirm that the period and totals are correct." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
+                    <form method="POST" action="{{ route('payroll-runs.finalize', $run) }}" data-confirm data-confirm-title="Finalize payroll?" data-confirm-label="Finalize payroll" data-confirm-description="Finalization locks this run against editing and recomputation. Confirm that the period and totals are correct." data-confirm-context="{{ $confirmationContext }}" onsubmit="return window.payrollConfirmationReady || !this.hasAttribute('data-confirm') || confirm((event.submitter?.dataset.confirmDescription || this.dataset.confirmDescription) + '\n' + this.dataset.confirmContext)" data-submit-feedback>
                         @csrf
                         <x-button icon="lock" type="submit" variant="primary">Finalize</x-button>
                     </form>

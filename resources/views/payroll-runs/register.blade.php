@@ -23,7 +23,7 @@
         <x-table label="Payroll Register records">
             <thead class="bg-canvas uppercase tracking-wide text-muted">
                 <tr class="register-title">
-                    <th colspan="{{ count($headers) }}">Municipality of Basey, Samar</th>
+                    <th colspan="{{ count($headers) }}">@include('payroll-runs._register-title')</th>
                 </tr>
                 <tr>
                     @foreach ($headers as $header)
@@ -92,6 +92,8 @@
                 word-break: normal;
             }
             .register-print .ui-table th { font-weight: 700; letter-spacing: normal; text-transform: none; text-align: center; }
+            .register-print .ui-table thead .register-title .register-title-meta { font-size: 8pt; font-weight: 400; margin-top: 1mm; }
+            .register-print .ui-table thead .register-title .register-not-final { font-size: 9pt; font-weight: 700; }
             .register-print .register-identifier { display: none; }
             .register-print .ui-table th:is(:first-child, :nth-child(4)) { width: 16mm; }
             .register-print .ui-table th:nth-child(3) { width: 20mm; }

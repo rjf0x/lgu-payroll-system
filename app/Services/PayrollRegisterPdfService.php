@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PayrollRun;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\PDF as PdfDocument;
 use Dompdf\FontMetrics;
 
 class PayrollRegisterPdfService
@@ -47,7 +48,7 @@ class PayrollRegisterPdfService
         $headings = $this->register->headings($data['headers']);
         $pdf = Pdf::setPaper([0, 0, self::PAGE_WIDTH, self::PAGE_HEIGHT]);
 
-        return $pdf->loadView('payroll-runs.register-pdf', [
+        $pdf->loadView('payroll-runs.register-pdf', [
             'run' => $run,
             'headings' => $headings,
             'rows' => $data['rows'],
@@ -57,7 +58,25 @@ class PayrollRegisterPdfService
             'fontSize' => $this->fontSizeToFit($pdf->getDomPDF()->getFontMetrics(), $headings, $data['rows'], $data['totals']),
             'cellPadding' => self::CELL_PADDING,
             'minColumnEms' => self::MIN_TEXT_COLUMN_EMS,
-        ])->output();
+        ]);
+        $this->numberPages($pdf);
+
+        return $pdf->output();
+    }
+
+    /** The page count is only known after layout, so it is stamped into the bottom margin. */
+    private function numberPages(PdfDocument $pdf): void
+    {
+        $pdf->render();
+        $document = $pdf->getDomPDF();
+
+        $document->getCanvas()->page_text(
+            self::PAGE_WIDTH - self::MARGIN - 50,
+            self::PAGE_HEIGHT - 12,
+            'Page {PAGE_NUM} of {PAGE_COUNT}',
+            $document->getFontMetrics()->getFont(self::FONT, 'normal'),
+            self::MAX_FONT_SIZE,
+        );
     }
 
     /**
