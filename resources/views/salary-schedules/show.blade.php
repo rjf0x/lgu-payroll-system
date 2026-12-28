@@ -27,11 +27,9 @@
         @can('compensation.manage')
             <div class="mt-6 flex gap-3">
                 <x-button icon="edit" variant="secondary" href="{{ route('salary-schedules.edit', $schedule) }}">Edit</x-button>
-                <form method="POST" action="{{ route('salary-schedules.destroy', $schedule) }}" onsubmit="return confirm('Delete this schedule and its grade steps?')" data-submit-feedback>
-                    @csrf
-                    @method('DELETE')
-                    <x-button icon="delete" variant="danger" type="submit">Delete</x-button>
-                </form>
+                <x-destructive-form :action="route('salary-schedules.destroy', $schedule)" title="Delete salary schedule?" confirm="Delete schedule and steps"
+                    :context="$schedule->schedule_name.' · '.$schedule->gradeSteps->count().' grade step(s)'"
+                    consequence="This permanently deletes the schedule and all of its grade steps. It is refused while a compensation profile uses any of them." />
             </div>
         @endcan
     </div>

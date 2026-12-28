@@ -1,6 +1,7 @@
 @php($isEdit = $deductionType->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('deduction-types.update', $deductionType) : route('deduction-types.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"

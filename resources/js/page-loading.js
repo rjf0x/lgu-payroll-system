@@ -89,6 +89,8 @@ export function initializePageLoading(doc, browser) {
 
     loader.querySelector('[data-page-loading-dismiss]').addEventListener('click', reset);
     browser.addEventListener('pageshow', reset);
+    /* Leaving was questioned (unsaved changes); do not cover the page the user may stay on. */
+    browser.addEventListener('beforeunload', (event) => { if (event.defaultPrevented) { reset(); } });
     browser.addEventListener('beforeprint', reset);
     browser.navigation?.addEventListener('navigateerror', reset);
 }

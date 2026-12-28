@@ -1,6 +1,7 @@
 @php($isEdit = $earningType->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('earning-types.update', $earningType) : route('earning-types.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"

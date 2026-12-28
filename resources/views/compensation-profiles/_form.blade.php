@@ -7,6 +7,7 @@
 @endphp
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('compensation-profiles.update', $profile) : route('compensation-profiles.store') }}"
     class="ui-card space-y-5" data-submit-feedback

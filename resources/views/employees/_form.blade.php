@@ -1,6 +1,7 @@
 @php($isEdit = $employee->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('employees.update', $employee) : route('employees.store') }}"
     class="ui-card space-y-6"

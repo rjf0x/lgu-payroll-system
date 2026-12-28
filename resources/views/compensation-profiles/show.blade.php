@@ -49,11 +49,9 @@
         @can('compensation.manage')
             <div class="mt-6 flex gap-3">
                 <x-button icon="edit" variant="secondary" href="{{ route('compensation-profiles.edit', $profile) }}">Edit</x-button>
-                <form method="POST" action="{{ route('compensation-profiles.destroy', $profile) }}" onsubmit="return confirm('Delete this compensation profile?')" data-submit-feedback>
-                    @csrf
-                    @method('DELETE')
-                    <x-button icon="delete" variant="danger" type="submit">Delete</x-button>
-                </form>
+                <x-destructive-form :action="route('compensation-profiles.destroy', $profile)" title="Delete compensation profile?" confirm="Delete profile"
+                    :context="$profile->employmentRecord->employee->full_name.' · '.$profile->employmentRecord->position->position_title.' · effective '.$profile->effective_from?->format('M d, Y')"
+                    consequence="This permanently deletes the compensation profile." />
             </div>
         @endcan
     </div>

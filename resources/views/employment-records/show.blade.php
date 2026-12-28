@@ -47,11 +47,9 @@
             @can('employees.manage')
                 <div class="mt-6 flex gap-3">
                     <x-button icon="edit" variant="secondary" href="{{ route('employment-records.edit', $employmentRecord) }}">Edit</x-button>
-                    <form method="POST" action="{{ route('employment-records.destroy', $employmentRecord) }}" onsubmit="return confirm('Delete this employment record?')" data-submit-feedback>
-                        @csrf
-                        @method('DELETE')
-                        <x-button icon="delete" variant="danger" type="submit">Delete</x-button>
-                    </form>
+                    <x-destructive-form :action="route('employment-records.destroy', $employmentRecord)" title="Delete employment record?" confirm="Delete record"
+                        :context="$employmentRecord->employee->full_name.' · '.$employmentRecord->position->position_title.' · '.$employmentRecord->department->department_name"
+                        consequence="This permanently deletes the appointment together with its compensation profiles, earning and deduction assignments and employment history. It is refused once payroll refers to it." />
                 </div>
             @endcan
         </div>

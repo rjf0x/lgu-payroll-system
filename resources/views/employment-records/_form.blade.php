@@ -1,6 +1,7 @@
 @php($isEdit = $employmentRecord->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('employment-records.update', $employmentRecord) : route('employment-records.store') }}"
     class="ui-card space-y-5" data-submit-feedback
@@ -39,7 +40,9 @@
         <x-form.select
             name="position_id"
             label="Position"
-            :options="$positions->mapWithKeys(fn ($p) => [$p->position_id => $p->position_title.' (SG '.($p->salary_grade ?? '—').')'])"
+            data-filter-by="department_id"
+            :data-groups="$positions->pluck('department_id', 'position_id')->toJson()"
+            :options="$positions->mapWithKeys(fn ($p) => [$p->position_id => $p->position_title.' (SG '.($p->salary_grade ?? '—').') · '.$departments->firstWhere('department_id', $p->department_id)?->department_name])"
             :selected="$employmentRecord->position_id"
             placeholder="Select a position"
             required
@@ -56,7 +59,7 @@
         <x-form.input name="end_date" label="End Date" type="date" :value="$employmentRecord->end_date?->toDateString()" />
     </div>
 
-    <p>Choose a position within the selected department. Active appointment dates cannot overlap for the same employee, including their start and end dates. End the earlier appointment before the next starts; concurrent dual appointments are unsupported. Archived employees may only have existing inactive appointments corrected.</p>
+    <p>Each position belongs to one department, so choose the department first. Active appointment dates cannot overlap for the same employee, including their start and end dates. End the earlier appointment before the next starts; concurrent dual appointments are unsupported. Archived employees may only have existing inactive appointments corrected.</p>
 
     <x-audit-change-context :employment="true" />
 

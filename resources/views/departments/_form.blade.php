@@ -1,6 +1,7 @@
 @php($isEdit = $department->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('departments.update', $department) : route('departments.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"

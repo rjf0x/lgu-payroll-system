@@ -2,6 +2,10 @@ import './navigation.js';
 import './header.js';
 import './action-menus.js';
 import './payroll-detail.js';
+import './dependent-options.js';
+import './existing-runs.js';
+// Before page-loading, which needs to know whether leaving the page was questioned.
+import './unsaved-changes.js';
 import './page-loading.js';
 import Alpine from 'alpinejs';
 import { alertNotification } from './toast-notifications.js';
@@ -129,6 +133,10 @@ document.addEventListener('submit', (event) => {
 });
 
 window.addEventListener('pageshow', resetSubmission);
+/* If the user is asked about unsaved changes and stays, the buttons must work again. */
+window.addEventListener('beforeunload', (event) => {
+    if (event.defaultPrevented) { window.setTimeout(resetSubmission, 0); }
+});
 
 const passwordToggle = document.getElementById('toggle-password');
 const passwordField = document.getElementById('password');

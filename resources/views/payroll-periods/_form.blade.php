@@ -1,6 +1,7 @@
 @php($isEdit = $period->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('payroll-periods.update', $period) : route('payroll-periods.store') }}"
     class="ui-compact-form space-y-3 rounded-xl border border-line bg-surface p-5 shadow-sm"

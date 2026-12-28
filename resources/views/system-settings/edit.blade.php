@@ -4,7 +4,7 @@
 @section('content')
     <x-page-header description="Manage the workspace identity and support contact. Every saved change is recorded in the audit trail." />
     <div class="grid min-w-0 gap-6 xl:grid-cols-2">
-        <form method="POST" action="{{ route('system-settings.update') }}" data-submit-feedback class="ui-card space-y-5">
+        <form data-warn-unsaved method="POST" action="{{ route('system-settings.update') }}" data-submit-feedback class="ui-card space-y-5">
             @csrf
             @method('PUT')
             <h2 class="text-lg font-semibold">General settings</h2>

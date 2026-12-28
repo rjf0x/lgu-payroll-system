@@ -35,11 +35,9 @@
         @can('employees.manage')
             <div class="mt-6 flex gap-3">
                 <x-button icon="edit" variant="secondary" href="{{ route('positions.edit', $position) }}">Edit</x-button>
-                <form method="POST" action="{{ route('positions.destroy', $position) }}" onsubmit="return confirm('Delete this position?')" data-submit-feedback>
-                    @csrf
-                    @method('DELETE')
-                    <x-button icon="delete" variant="danger" type="submit">Delete</x-button>
-                </form>
+                <x-destructive-form :action="route('positions.destroy', $position)" title="Delete position?" confirm="Delete position"
+                    :context="$position->position_title.' ('.$position->position_code.') · '.$position->department->department_name"
+                    consequence="This permanently deletes the position. It is refused while appointments or employment history still refer to it." />
             </div>
         @endcan
     </div>

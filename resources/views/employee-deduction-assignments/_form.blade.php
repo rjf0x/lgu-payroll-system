@@ -1,6 +1,7 @@
 @php($isEdit = $assignment->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('employee-deduction-assignments.update', $assignment) : route('employee-deduction-assignments.store') }}"
     class="ui-card space-y-5" data-submit-feedback

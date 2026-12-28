@@ -46,8 +46,16 @@ class PayrollRunController extends Controller
 
     public function create(): View
     {
+        $periods = PayrollPeriod::orderByDesc('start_date')->get();
+        $runs = PayrollRun::where('status', '!=', PayrollRun::STATUS_CANCELLED)->with('payrollPeriod')->orderBy('payroll_run_id')->get();
+
         return view('payroll-runs.create', [
-            'periods' => PayrollPeriod::orderByDesc('start_date')->get(),
+            'periods' => $periods,
+            /* Advisory only: the duplicate guard still decides at submission and approval. */
+            'runsByPeriod' => $periods->mapWithKeys(fn (PayrollPeriod $period): array => [
+                $period->getKey() => $runs->filter(fn (PayrollRun $run): bool => $run->payrollPeriod->start_date->lte($period->end_date)
+                    && $run->payrollPeriod->end_date->gte($period->start_date)),
+            ])->filter->isNotEmpty(),
             'replacements' => PayrollRun::where('run_type', 'REGULAR')->whereIn('status', [PayrollRun::STATUS_RETURNED, PayrollRun::STATUS_REJECTED])->with('payrollPeriod')->get(),
         ]);
     }

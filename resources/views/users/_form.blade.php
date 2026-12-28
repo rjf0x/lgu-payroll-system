@@ -4,6 +4,7 @@
 @endphp
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('users.update', $account) : route('users.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"

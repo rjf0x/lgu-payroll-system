@@ -10,7 +10,7 @@
     @if ($eligibilityIssue)
         <x-alert variant="warning">{{ $eligibilityIssue }}</x-alert>
     @endif
-    <form method="POST" action="{{ route('payroll-details.update', [$run, $detail]) }}" class="payroll-detail-form ui-compact-form flex flex-col gap-4" data-payroll-detail-form data-submit-feedback>
+    <form data-warn-unsaved method="POST" action="{{ route('payroll-details.update', [$run, $detail]) }}" class="payroll-detail-form ui-compact-form flex flex-col gap-4" data-payroll-detail-form data-submit-feedback>
         @csrf
         @method('PUT')
         <section aria-labelledby="employee-inputs-heading" class="rounded-xl border border-line bg-surface p-4 shadow-sm">
@@ -99,14 +99,13 @@
             </div>
         </div>
     </form>
-    <section class="mt-6 rounded-xl border border-line bg-surface p-4" aria-labelledby="remove-employee-heading">
-        <h2 id="remove-employee-heading" class="text-sm font-semibold">Remove employee from this run</h2>
+    <details class="mt-6 rounded-xl border border-line bg-surface p-4" @if ($errors->has('reason')) open @endif>
+        <summary class="cursor-pointer text-sm font-semibold">Remove employee from this run</summary>
         <p class="mt-2 text-sm text-muted">Confirm that compensation is not payable in this run. Removal deletes this editable payroll detail and its financial rows.</p>
-        <form method="POST" action="{{ route('payroll-details.destroy', [$run, $detail]) }}" class="mt-3 space-y-3" onsubmit="return confirm('Remove this employee and their payroll detail from this run?')">
-            @csrf
-            @method('DELETE')
+        <x-destructive-form :action="route('payroll-details.destroy', [$run, $detail])" class="mt-3 space-y-3" title="Remove employee from this run?" confirm="Remove employee" button="Remove employee"
+            :context="$detail->employee_name_snapshot.' · '.$run->payrollPeriod->period_name.' · Run #'.$run->run_number"
+            consequence="This removes the employee from this run and deletes their payroll detail, earnings and deductions. Run totals are recalculated.">
             <x-form.textarea name="reason" label="Removal reason" required maxlength="2000" />
-            <x-button type="submit" variant="danger">Remove employee</x-button>
-        </form>
-    </section>
+        </x-destructive-form>
+    </details>
 @endsection

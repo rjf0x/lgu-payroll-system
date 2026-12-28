@@ -1,6 +1,7 @@
 @php($isEdit = $gradeStep->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('salary-grade-steps.update', $gradeStep) : route('salary-grade-steps.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"

@@ -48,11 +48,9 @@
         <div class="mt-6 flex gap-3">
             <x-button icon="edit" variant="secondary" href="{{ route('users.edit', $user) }}">Edit</x-button>
             @if ($user->user_id !== auth()->id())
-                <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('Delete this user account?')" data-submit-feedback>
-                    @csrf
-                    @method('DELETE')
-                    <x-button icon="delete" variant="danger" type="submit">Delete</x-button>
-                </form>
+                <x-destructive-form :action="route('users.destroy', $user)" title="Delete user account?" confirm="Delete account"
+                    :context="$user->username.($user->email ? ' · '.$user->email : '')"
+                    consequence="This permanently deletes the account and its sign-in access. An account that records refer to cannot be deleted; deactivate it instead." />
             @endif
         </div>
     </div>

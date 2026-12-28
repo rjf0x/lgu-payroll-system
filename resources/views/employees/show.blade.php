@@ -21,14 +21,6 @@
                         <div><dt class="text-muted">{{ $label }}</dt><dd class="mt-1 break-words font-medium">{{ $value ?: 'Not provided' }}</dd></div>
                     @endforeach
                 </dl>
-                @can('employees.manage')
-                    <form method="POST" action="{{ route('employees.destroy', $employee) }}" class="mt-5" onsubmit="return confirm('Archive this employee?')" data-submit-feedback>
-                        @csrf
-                        @method('DELETE')
-                        <x-form.textarea name="reason" label="Archival reason" maxlength="2000" required />
-                        <x-button icon="archive" type="submit" variant="danger">Archive</x-button>
-                    </form>
-                @endcan
             </x-card>
         </div>
         <div class="min-w-0 space-y-6 xl:col-span-2">
@@ -62,4 +54,15 @@
             <x-employee-assignment-section id="deductions" heading="Deductions" :records="$deductions" route="employee-deduction-assignments" :employee="$employee" kind="deductions" />
         </div>
     </div>
+    @can('employees.manage')
+        <details class="ui-card mt-6" @if ($errors->has('reason')) open @endif>
+            <summary class="cursor-pointer text-sm font-semibold">Archive this employee</summary>
+            <p class="mt-2 text-sm text-muted">Removes the employee from the active directory. Their records are kept.</p>
+            <x-destructive-form :action="route('employees.destroy', $employee)" class="mt-3 space-y-3" title="Archive employee?" confirm="Archive employee" button="Archive" icon="archive"
+                :context="$employee->full_name.' · '.$employee->employee_number"
+                consequence="The employee is removed from the active directory. Their existing records are kept.">
+                <x-form.textarea name="reason" label="Archival reason" maxlength="2000" required />
+            </x-destructive-form>
+        </details>
+    @endcan
 @endsection

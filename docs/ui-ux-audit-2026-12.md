@@ -404,6 +404,15 @@ Each phase ends with the relevant feature tests and a visual check at 1366px and
 - UX-21, UX-06, UX-31: done.
 - UX-01: all screens and documents now read the organization setting. The stored value must still be set in System Settings; a new installation starts as "Local Government Unit".
 
+**Phase 2 status (28 December 2026):** implemented.
+
+- UX-05: every delete and archive action uses the confirmation dialog, naming the record and the consequence, with a red verb button.
+- UX-14: New Payroll Run lists the runs already covering the chosen dates and warns about a second regular run. This needed one read-only query in `PayrollRunController::create`; the duplicate guard is unchanged.
+- UX-22: "Archive this employee" and "Remove employee from this run" are closed sections at the foot of the page.
+- UX-23: 18 editing forms ask before discarding unsaved input. The small inline forms on the payroll run page are not included.
+- UX-27: publishing payslips is confirmed with the count; once all are published the page says when and the button is secondary.
+- UX-37: the position list follows the selected department and each option names its department.
+
 | Phase | Goal | Issues | Notes |
 |---|---|---|---|
 | 1. Payroll safety | Correct review and official output | UX-17, 24, 21, 01, 06, 31 | Mostly Blade and CSS |

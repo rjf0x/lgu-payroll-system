@@ -1,6 +1,7 @@
 @php($isEdit = $schedule->exists)
 
 <form
+    data-warn-unsaved
     method="POST"
     action="{{ $isEdit ? route('salary-schedules.update', $schedule) : route('salary-schedules.store') }}"
     class="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-sm"
